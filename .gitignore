@@ -1,0 +1,9 @@
+# В репозитории только макет сайта
+*.mp4
+*.mp3
+*.jpg
+!taev-luxe/**/*.svg
+desktop.ini
+StarkX_*
+# Фото Taev не публикуем без их разрешения
+taev-luxe/img/

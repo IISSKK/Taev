@@ -1,0 +1,1030 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Taev Luxe: костюмы в Оше</title>
+<meta name="description" content="Концепт-макет сайта Taev Luxe: костюмы напрокат и на покупку в Оше, подбор размера по меркам, примерочная и конструктор образа.">
+<meta name="theme-color" content="#0a0b0e">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Onest:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Макет: тёмная ткань «в тонкую полоску», латунный акцент, одна светлая «бумажная» секция с мерной лентой.
+   Герой: шейдер ткани, который играет на свету от курсора. */
+:root{
+  --ink:#0a0b0e; --ink2:#0f1116; --cloth:#161922; --line:rgba(236,226,204,.14);
+  --ivory:#f0e9d8; --mute:#a6a294; --brass:#c9a45c; --brass2:#e6c887; --wine:#7a2433;
+  --paper:#ece3cf; --paper-ink:#1a160e; --paper-mute:#6a604c; --paper-line:rgba(26,22,14,.18);
+  --ok:#8fc29a; --warn:#e08a7a;
+  --serif:"Cormorant Garamond","Times New Roman",serif;
+  --sans:"Onest",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  --hh:64px; --gut:clamp(18px,4vw,56px);
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+[hidden]{display:none!important}
+body{background:var(--ink);color:var(--ivory);font-family:var(--sans);font-size:16px;line-height:1.5;-webkit-tap-highlight-color:transparent;overflow-x:hidden}
+body.lock{overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:disabled{cursor:not-allowed}
+a{color:inherit}
+svg{display:block}
+input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--brass2);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.wrap{max-width:1280px;margin:0 auto;padding-inline:var(--gut)}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--brass)}
+h1,h2,h3{font-family:var(--serif);font-weight:500;letter-spacing:-.01em;text-wrap:balance}
+em{font-style:italic;color:var(--brass2)}
+
+/* кнопки */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 26px;font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;border:1px solid var(--ivory);color:var(--ivory);transition:background .25s,color .25s,border-color .25s,transform .1s;text-decoration:none;white-space:nowrap}
+.btn:hover{background:var(--ivory);color:var(--ink)}
+.btn:active{transform:translateY(1px)}
+.btn.gold{background:var(--brass);border-color:var(--brass);color:#1a1307}
+.btn.gold:hover{background:var(--brass2);border-color:var(--brass2)}
+.btn:disabled{opacity:.4;pointer-events:none}
+.link{font-size:13px;text-decoration:underline;text-underline-offset:4px;color:var(--mute)}
+.link:hover{color:var(--ivory)}
+
+/* шапка */
+.hdr{position:fixed;inset:0 0 auto 0;height:var(--hh);z-index:50;display:flex;align-items:center;justify-content:space-between;padding-inline:var(--gut);background:linear-gradient(rgba(10,11,14,.88),rgba(10,11,14,.55));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.logo{text-decoration:none;display:flex;align-items:baseline;gap:10px;line-height:1}
+.logo b{font-family:var(--serif);font-weight:600;font-size:27px;letter-spacing:.34em;padding-left:.1em}
+.logo i{font-family:var(--mono);font-style:normal;font-size:10px;letter-spacing:.3em;color:var(--brass)}
+.nav{display:none;gap:30px;font-size:13px;letter-spacing:.04em}
+.nav a,.nav button{color:var(--mute);text-decoration:none;transition:color .2s}
+.nav a:hover,.nav button:hover{color:var(--ivory)}
+.tools{display:flex;align-items:center;gap:2px}
+.ibtn{position:relative;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;transition:background .2s}
+.ibtn:hover{background:rgba(255,255,255,.07)}
+.ibtn svg{width:22px;height:22px;stroke:var(--ivory);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.ibtn.act svg{fill:var(--brass);stroke:var(--brass)}
+.cnt{position:absolute;top:3px;right:1px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--brass);color:#1a1307;font-size:10px;font-weight:600;display:grid;place-items:center}
+.cnt[data-n="0"]{display:none}
+.burger{display:grid}
+@media(min-width:960px){.nav{display:flex}.burger{display:none}}
+
+/* герой */
+.hero{position:relative;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;padding-top:var(--hh);isolation:isolate}
+#cloth{position:absolute;inset:0;width:100%;height:100%;z-index:-2;background:#0b0d14}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(10,11,14,.82) 0%,rgba(10,11,14,.35) 55%,rgba(10,11,14,0) 100%),linear-gradient(0deg,rgba(10,11,14,.95) 0%,rgba(10,11,14,0) 38%);pointer-events:none}
+.hero-in{padding-block:48px 28px;display:grid;gap:28px}
+.hero h1{font-size:clamp(50px,10vw,148px);line-height:.9;max-width:11ch}
+.hero h1 .ln{display:block;overflow:hidden;padding-bottom:.08em}
+.hero h1 .ln>span{display:block;animation:rise 1.1s cubic-bezier(.2,.8,.2,1) both}
+.hero h1 .ln:nth-child(2)>span{animation-delay:.12s}
+@keyframes rise{from{transform:translateY(105%)}to{transform:none}}
+.hero p.lead{max-width:46ch;color:#cfc9b8;font-size:clamp(15px,1.6vw,18px)}
+.hero-cta{display:flex;gap:12px;flex-wrap:wrap}
+.hero-meta{display:flex;flex-wrap:wrap;gap:10px 34px;font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);padding-top:20px;border-top:1px solid var(--line)}
+.hero-meta b{color:var(--ivory);font-weight:500}
+.dotlive{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-right:8px;box-shadow:0 0 0 0 rgba(143,194,154,.6);animation:pulse 2s infinite}
+.dotlive.off{background:var(--warn);animation:none}
+@keyframes pulse{70%{box-shadow:0 0 0 8px rgba(143,194,154,0)}100%{box-shadow:0 0 0 0 rgba(143,194,154,0)}}
+.mq{overflow:hidden;border-block:1px solid var(--line);background:var(--ink2);padding:16px 0}
+.mq-t{display:flex;width:max-content;animation:mq 42s linear infinite}
+.mq-t span{font-family:var(--serif);font-style:italic;font-size:clamp(22px,3vw,34px);color:var(--mute);padding-right:44px;white-space:nowrap}
+.mq-t span::after{content:"✦";font-style:normal;font-size:.5em;color:var(--brass);margin-left:44px;vertical-align:middle}
+@keyframes mq{to{transform:translateX(-50%)}}
+
+/* секции */
+.sec{padding-block:clamp(64px,10vw,128px)}
+.sec h2{font-size:clamp(38px,6vw,76px);line-height:.98;margin-block:12px 14px}
+.sec .sub{color:var(--mute);max-width:52ch}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:34px}
+
+/* размер: бумажная секция */
+.paper{background:var(--paper);color:var(--paper-ink);position:relative}
+.paper::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 23px,rgba(26,22,14,.045) 23px 24px);pointer-events:none}
+.paper .eyebrow{color:#8a6a2a}
+.paper .sub{color:var(--paper-mute)}
+.paper em{color:#8a6a2a}
+.sz-grid{display:grid;gap:36px;position:relative}
+@media(min-width:980px){.sz-grid{grid-template-columns:5fr 7fr;gap:56px;align-items:start}}
+.smart{display:grid;gap:8px;margin-bottom:26px}
+.smart label,.fld label,.lbl{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase}
+.smart input{width:100%;height:56px;padding:0 18px;border:1.5px solid var(--paper-ink);background:rgba(255,255,255,.45);font-size:18px;border-radius:0}
+.smart input::placeholder{color:#8d826a}
+.smart .ex{display:flex;gap:8px;flex-wrap:wrap}
+.chip{height:32px;padding:0 13px;border:1px solid var(--paper-line);font-size:12px;font-family:var(--mono);transition:background .2s,color .2s}
+.chip:hover{background:var(--paper-ink);color:var(--paper)}
+.fld{display:grid;grid-template-columns:1fr auto;align-items:end;gap:6px 14px;padding:16px 0;border-top:1px solid var(--paper-line)}
+.fld .num{display:flex;align-items:baseline;gap:6px}
+.fld input[type=number]{width:3.2ch;min-width:64px;font-family:var(--serif);font-size:48px;font-weight:600;line-height:1;background:none;border:0;border-bottom:1.5px solid var(--paper-ink);text-align:right;padding:0 2px;-moz-appearance:textfield;border-radius:0}
+.fld input[type=number]::-webkit-outer-spin-button,.fld input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
+.fld .u{font-family:var(--mono);font-size:12px;color:var(--paper-mute)}
+.fld small{grid-column:1/-1;font-size:12px;color:var(--paper-mute)}
+.fld input[type=range]{grid-column:1/-1;width:100%;-webkit-appearance:none;appearance:none;height:26px;background:transparent}
+.fld input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--paper-ink)}
+.fld input[type=range]::-moz-range-track{height:2px;background:var(--paper-ink)}
+.fld input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--brass);border:2px solid var(--paper-ink);margin-top:-9px;cursor:grab}
+.fld input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--brass);border:2px solid var(--paper-ink);cursor:grab}
+.pref{display:grid;gap:10px;padding:16px 0;border-top:1px solid var(--paper-line)}
+.seg{display:inline-flex;border:1px solid var(--paper-ink);flex-wrap:wrap}
+.seg button{height:38px;padding:0 16px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;transition:background .2s,color .2s}
+.seg button[aria-pressed=true]{background:var(--paper-ink);color:var(--paper)}
+.seg.lt{border-color:var(--line)}
+.seg.lt button[aria-pressed=true]{background:var(--ivory);color:var(--ink)}
+.rt{background:#14110b;color:var(--ivory);padding:clamp(18px,3vw,34px);display:grid;gap:22px;position:relative;box-shadow:0 30px 60px -30px rgba(26,22,14,.6)}
+@media(min-width:620px){.rt{grid-template-columns:minmax(200px,5fr) 6fr;align-items:center}}
+.rt .fig{background:radial-gradient(circle at 50% 30%,rgba(201,164,92,.16),transparent 60%);}
+.rt .fig{display:grid;justify-items:center}
+.rt .fig svg{width:100%;height:auto;max-height:420px}
+.tape{transform-origin:center;transform-box:fill-box}
+.tape.go{animation:tape .7s cubic-bezier(.2,.8,.2,1)}
+@keyframes tape{from{transform:scaleX(0);opacity:0}to{transform:none;opacity:1}}
+.rt>div{min-width:0}
+.res-big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 16px}
+.res-big .k{font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute)}
+.res-big .v{font-family:var(--serif);font-weight:600;font-size:clamp(60px,6vw,92px);line-height:.9;color:var(--brass2)}
+.res-big .v small{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.18em;color:var(--mute);font-weight:500;margin-top:8px}
+.rl{list-style:none;display:grid;gap:8px;font-size:14px;color:#cfc9b8;border-top:1px solid var(--line);padding-top:16px}
+.rl li{display:flex;gap:10px}
+.rl li::before{content:"";flex:none;width:14px;height:1px;background:var(--brass);margin-top:.8em}
+.rl b{color:var(--ivory);font-weight:500}
+.res-cta{display:flex;gap:10px;flex-wrap:wrap}
+.paper .btn.gold{border-color:#14110b}
+
+/* каталог */
+.bar{display:flex;gap:14px 22px;flex-wrap:wrap;align-items:center;margin-bottom:28px}
+.bar .grow{flex:1;min-width:0}
+.tgl{font-size:13px;display:inline-flex;align-items:center;gap:8px;padding:8px 0;color:var(--mute)}
+.tgl i{width:34px;height:18px;border:1px solid var(--mute);border-radius:9px;position:relative;transition:background .2s}
+.tgl i::after{content:"";position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:50%;background:var(--mute);transition:transform .2s,background .2s}
+.tgl[aria-pressed=true]{color:var(--ivory)}
+.tgl[aria-pressed=true] i{background:rgba(201,164,92,.25);border-color:var(--brass)}
+.tgl[aria-pressed=true] i::after{transform:translateX(16px);background:var(--brass)}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+@media(min-width:760px){.grid{grid-template-columns:repeat(3,1fr);gap:22px}}
+@media(min-width:1100px){.grid{grid-template-columns:repeat(4,1fr)}}
+.pc{position:relative;min-width:0}
+.pc .open{display:block;width:100%;text-align:left}
+.pc .pic{position:relative;aspect-ratio:4/5;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at var(--mx,50%) var(--my,28%),rgba(201,164,92,.22),transparent 55%),linear-gradient(#181b24,#0d0f14);border:1px solid var(--line);transition:border-color .3s}
+.pc:hover .pic{border-color:rgba(201,164,92,.5)}
+.pc .pic svg{width:74%;height:auto;transition:transform .5s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 18px 18px rgba(0,0,0,.55))}
+.pc:hover .pic svg{transform:translateY(-6px) scale(1.04)}
+.pc .tag{position:absolute;left:8px;bottom:8px;font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;padding:4px 8px;background:rgba(10,11,14,.78);backdrop-filter:blur(6px)}
+.pc .tag.ok{color:var(--ok)}
+.pc .tag.no{color:var(--warn)}
+.pc .cap{padding-top:12px;display:grid;gap:2px}
+.pc .nm{font-family:var(--serif);font-size:24px;font-weight:600;line-height:1.1}
+.pc .st{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--brass)}
+.pc .pr{font-size:14px;color:var(--ivory)}
+.pc .pr s{color:var(--mute);margin-left:8px;font-size:12px}
+.dots{display:flex;gap:6px;margin-top:6px}
+.dot{width:11px;height:11px;border-radius:50%;border:1px solid rgba(255,255,255,.35)}
+.heart{position:absolute;right:6px;top:6px;width:40px;height:40px;display:grid;place-items:center;z-index:2;border-radius:50%;background:rgba(10,11,14,.6)}
+.heart svg{width:19px;height:19px;stroke:var(--ivory);fill:none;stroke-width:1.6;stroke-linejoin:round}
+.heart.on svg{fill:var(--brass);stroke:var(--brass)}
+.empty{grid-column:1/-1;padding:44px 0;color:var(--mute)}
+
+/* образ */
+.look{background:var(--ink2);border-block:1px solid var(--line)}
+.lk{display:grid;gap:34px}
+@media(min-width:960px){.lk{grid-template-columns:5fr 7fr;gap:64px;align-items:start}}
+.lk-stage{background:radial-gradient(circle at 50% 35%,rgba(201,164,92,.16),transparent 62%),#0c0e13;border:1px solid var(--line);padding:18px 14px 12px;display:grid;gap:8px;justify-items:center}
+.lk-tabs{display:flex;max-width:100%;overflow-x:auto;border:1px solid var(--line);scrollbar-width:none}
+.lk-tabs::-webkit-scrollbar{display:none}
+.lk-tabs button{height:36px;padding:0 15px;font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;color:var(--mute)}
+.lk-tabs button[aria-pressed=true]{background:var(--ivory);color:var(--ink)}
+.lk-man{width:100%;touch-action:pan-y}
+.lk-man svg{width:100%;height:min(66vh,580px);animation:fade .45s ease both}
+@keyframes fade{from{opacity:.2;transform:translateY(8px)}to{opacity:1;transform:none}}
+.lk-note{font-size:12px;color:var(--mute);text-align:center}
+.lrow{display:grid;grid-template-columns:96px 1fr;gap:12px 18px;padding:18px 0;border-top:1px solid var(--line);align-items:center}
+.lrow:last-of-type{border-bottom:1px solid var(--line)}
+.lrow .lbl{color:var(--brass)}
+.lopts{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;min-width:0}
+.sws{display:flex;gap:10px;flex-wrap:wrap}
+.sw{width:28px;height:28px;border-radius:50%;border:1.5px solid rgba(255,255,255,.4);position:relative;transition:transform .15s}
+.sw[aria-checked=true]{transform:scale(1.1)}
+.sw[aria-checked=true]::after{content:"";position:absolute;inset:-5px;border:1.5px solid var(--brass2);border-radius:50%}
+.stepper{display:flex;align-items:center;gap:6px;min-width:0}
+.stepper .arr{width:34px;height:34px;border:1px solid var(--line);font-size:18px;line-height:1}
+.stepper .arr:hover{background:var(--ivory);color:var(--ink)}
+.stepper .nmb{font-family:var(--serif);font-size:22px;font-weight:600;padding:0 6px;text-align:left}
+.stepper .nmb:hover{text-decoration:underline;text-underline-offset:4px}
+.lsum{display:flex;justify-content:space-between;align-items:baseline;padding:22px 0 16px}
+.lsum b{font-family:var(--serif);font-size:44px;font-weight:600;color:var(--brass2)}
+.lcta{display:flex;gap:10px;flex-wrap:wrap}
+.lwarn{margin-top:12px;font-size:12px;color:var(--mute)}
+
+/* шаги */
+.steps{display:grid;gap:0;border-top:1px solid var(--line)}
+@media(min-width:820px){.steps{grid-template-columns:repeat(3,1fr)}.steps>div{border-left:1px solid var(--line)}.steps>div:first-child{border-left:0}}
+.steps>div{padding:30px 26px 34px 0;display:grid;gap:12px;align-content:start;border-bottom:1px solid var(--line)}
+@media(min-width:820px){.steps>div{padding:30px 28px 38px;border-bottom:0}.steps>div:first-child{padding-left:0}}
+.steps .ico{width:46px;height:46px;border:1px solid var(--brass);border-radius:50%;display:grid;place-items:center}
+.steps .ico svg{width:22px;height:22px;stroke:var(--brass2);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.steps h3{font-size:30px;font-weight:600}
+.steps p{color:var(--mute);font-size:15px}
+
+/* адрес */
+.visit{background:var(--cloth);border-top:1px solid var(--line)}
+.vgrid{display:grid;gap:36px}
+@media(min-width:900px){.vgrid{grid-template-columns:1fr 1fr;gap:70px;align-items:start}}
+.br{display:grid;gap:4px;padding:20px 0;border-top:1px solid var(--line)}
+.br:last-of-type{border-bottom:1px solid var(--line)}
+.br b{font-family:var(--serif);font-size:30px;font-weight:600;line-height:1.1}
+.br span{color:var(--mute);font-size:14px}
+.rate{display:flex;align-items:center;gap:20px;padding:26px;border:1px solid var(--line);background:rgba(255,255,255,.02)}
+.rate .n{font-family:var(--serif);font-size:84px;font-weight:600;line-height:.8;color:var(--brass2)}
+.stars{color:var(--brass);letter-spacing:.2em;font-size:15px}
+.vcta{display:grid;gap:12px;margin-top:20px}
+footer{padding:28px var(--gut) calc(34px + env(safe-area-inset-bottom,0px));font-size:12px;color:var(--mute);border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 30px;justify-content:space-between;max-width:1280px;margin:0 auto}
+.fwrap{background:var(--ink)}
+
+/* оверлеи */
+.ov{position:fixed;inset:0;z-index:70;visibility:hidden;opacity:0;transition:opacity .3s,visibility 0s .3s}
+.ov.on{visibility:visible;opacity:1;transition:opacity .3s}
+.bd{position:absolute;inset:0;background:rgba(5,6,8,.74);backdrop-filter:blur(5px)}
+.xbtn{position:absolute;top:10px;right:10px;z-index:6;height:44px;padding:0 14px;display:flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;background:rgba(10,11,14,.7);border:1px solid var(--line)}
+.xbtn:hover{background:var(--ivory);color:var(--ink)}
+.sheet{position:absolute;inset:0;background:var(--ink2);overflow-y:auto;overscroll-behavior:contain;transform:translateY(24px);transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+.ov.on .sheet{transform:none}
+@media(min-width:900px){.sheet.md{inset:4vh max(5vw,calc((100vw - 1100px)/2));border:1px solid var(--line)}}
+.dr{position:absolute;top:0;right:0;bottom:0;width:min(450px,100%);background:var(--ink2);border-left:1px solid var(--line);display:flex;flex-direction:column;transform:translateX(102%);transition:transform .38s cubic-bezier(.3,.7,.2,1)}
+.ov.on .dr{transform:none}
+.d-head{display:flex;align-items:center;justify-content:space-between;padding:12px 10px 12px 22px;border-bottom:1px solid var(--line)}
+.d-head h3{font-size:32px;font-weight:600}
+.d-head .xbtn{position:static}
+.d-body{flex:1;overflow-y:auto;padding:6px 22px;overscroll-behavior:contain}
+.d-foot{padding:16px 22px calc(18px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);display:grid;gap:12px}
+.sum{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;color:var(--mute)}
+.sum b{font-family:var(--serif);font-size:38px;font-weight:600;color:var(--brass2)}
+.note{font-size:12px;color:var(--mute)}
+
+/* карточка костюма */
+.it{display:grid;min-height:100%}
+@media(min-width:900px){.it{grid-template-columns:1fr 1fr}}
+.it-stage{position:relative;display:grid;place-items:center;padding:70px 20px 24px;background:radial-gradient(circle at 50% 38%,rgba(201,164,92,.22),transparent 60%),#0c0e13;min-height:min(70vh,520px)}
+.it-stage #itSvg{width:min(80%,400px)}
+.it-stage svg{width:100%;height:auto;filter:drop-shadow(0 30px 28px rgba(0,0,0,.6))}
+.fj,.ft{transition:fill .55s ease}
+.swatch{position:absolute;left:16px;bottom:16px;width:74px;height:74px;border:1px solid var(--line);border-radius:50%;overflow:hidden}
+.swatch svg{width:100%;height:100%;filter:none}
+.swl{position:absolute;left:100px;bottom:30px;font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);max-width:46%}
+.it-info{padding:28px clamp(18px,3vw,40px) 36px;display:grid;gap:20px;align-content:start}
+.it-info h3{font-size:clamp(40px,5vw,58px);font-weight:600;line-height:.95}
+.it-info .fab{color:var(--mute);font-size:14px}
+.pbig{font-family:var(--serif);font-size:44px;font-weight:600;color:var(--brass2);line-height:1}
+.pbig small{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--mute);margin-left:8px}
+.sizes{display:flex;flex-wrap:wrap;gap:8px}
+.sz{min-width:52px;height:46px;padding:0 10px;border:1px solid var(--line);display:grid;place-items:center;font-family:var(--mono);font-size:14px;position:relative;line-height:1.1}
+.sz small{font-size:9px;color:var(--mute);margin-top:-6px}
+.sz[aria-checked=true]{background:var(--ivory);color:var(--ink);border-color:var(--ivory)}
+.sz[aria-checked=true] small{color:#555}
+.sz:disabled{opacity:.3;text-decoration:line-through}
+.sz.mine::before{content:"";position:absolute;top:-4px;right:-4px;width:9px;height:9px;border-radius:50%;background:var(--brass)}
+.dt{display:grid;gap:8px}
+.dt input[type=date]{height:48px;padding:0 14px;background:var(--cloth);border:1px solid var(--line);color:var(--ivory);color-scheme:dark;width:100%;max-width:260px;border-radius:0}
+.dstat{font-size:13px}
+.dstat.ok{color:var(--ok)}
+.dstat.no{color:var(--warn)}
+.cta2{display:flex;gap:10px;flex-wrap:wrap}
+.pager{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--mute);padding-top:6px;border-top:1px solid var(--line)}
+
+/* примерочная */
+#fit .sheet{overflow-x:hidden;background:radial-gradient(ellipse at 50% 20%,#2a2116 0%,#0b0a0c 70%);transform:none}
+.fit-in{min-height:100%;display:grid;grid-template-rows:auto 1fr auto;padding:70px 0 26px;position:relative;z-index:1}
+.fit-in h3{text-align:center;font-size:clamp(34px,6vw,64px);font-weight:600}
+.fit-in p{text-align:center;color:var(--mute);font-size:13px;margin-top:4px}
+.rail{position:relative;margin:30px 4vw 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px;align-content:start;max-width:1000px;justify-self:center;width:92%}
+.rail::before{content:"";position:absolute;left:-2%;right:-2%;top:20px;height:3px;background:linear-gradient(90deg,#6c5a36,#e6c887,#6c5a36);border-radius:2px;box-shadow:0 6px 12px rgba(0,0,0,.5)}
+.hang{position:relative;text-align:center;padding-top:6px}
+.hang .sw2{display:flex;flex-direction:column;align-items:center;transform-origin:50% 0;animation:swing 4.8s ease-in-out infinite;animation-delay:var(--d,0s);pointer-events:none}
+.hang:hover .sw2{animation-duration:2.2s}
+@keyframes swing{0%,100%{transform:rotate(-2.4deg)}50%{transform:rotate(2.4deg)}}
+.hang .hk{width:34px;height:30px;margin-bottom:-6px}
+.hang .gm svg{width:min(150px,26vw);height:auto;filter:drop-shadow(0 14px 12px rgba(0,0,0,.6))}
+.hang .lb{margin-top:8px;font-family:var(--serif);font-size:20px;font-weight:600}
+.hang .lb small{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--brass)}
+.fit-floor{height:60px;margin-top:20px;background:radial-gradient(ellipse at 50% 0,rgba(201,164,92,.25),transparent 70%)}
+.cur{position:absolute;top:0;bottom:0;width:50.4%;z-index:4;pointer-events:none;transition:transform 1.3s cubic-bezier(.65,0,.25,1);background:repeating-linear-gradient(90deg,#3d0b17 0 16px,#5a1424 16px 30px,#2e0711 30px 42px,#4a0f1d 42px 58px);box-shadow:inset 0 0 90px rgba(0,0,0,.65)}
+.cur::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.5),transparent 22%,transparent 70%,rgba(0,0,0,.55))}
+.cur.l{left:0;transform-origin:left}.cur.r{right:0}
+#fit.open .cur.l{transform:translateX(-96%)}
+#fit.open .cur.r{transform:translateX(96%)}
+
+/* навигация-меню */
+#menu .sheet{background:var(--ink);display:grid;align-content:center;gap:6px;padding:80px var(--gut);transform:none}
+#menu a,#menu button.m{font-family:var(--serif);font-size:clamp(40px,11vw,72px);font-weight:500;line-height:1.1;text-decoration:none;text-align:left;border-bottom:1px solid var(--line);padding:8px 0;display:block;width:100%}
+#menu a:hover,#menu button.m:hover{color:var(--brass2)}
+
+/* корзина */
+.cl{display:grid;grid-template-columns:72px 1fr;gap:14px;padding:16px 0;border-bottom:1px solid var(--line)}
+.cl .th{background:#12141a;border:1px solid var(--line);padding:4px}
+.cl .th svg{width:100%;height:auto}
+.cl .nm{font-family:var(--serif);font-size:22px;font-weight:600;line-height:1.1}
+.cl .meta{font-size:12px;color:var(--mute);margin-top:3px;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center}
+.cl .rw{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+.qty{display:inline-flex;align-items:center;border:1px solid var(--line)}
+.qty button{width:34px;height:32px;font-size:17px}
+.qty span{min-width:28px;text-align:center;font-size:14px}
+.cl .rm{font-size:12px;color:var(--mute);text-decoration:underline;text-underline-offset:3px;padding:8px 0}
+.empty-cart{padding:50px 0;text-align:center;color:var(--mute)}
+.d-foot input{height:48px;padding:0 14px;background:var(--cloth);border:1px solid var(--line);width:100%;border-radius:0}
+.sz-t{width:100%;border-collapse:collapse;font-size:14px;margin-top:14px}
+.sz-t th,.sz-t td{text-align:left;padding:12px 6px;border-bottom:1px solid var(--line)}
+.sz-t th{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);font-weight:500}
+.sz-t td:first-child{font-family:var(--serif);font-weight:600;font-size:24px}
+.sz-t tr.me td{background:rgba(201,164,92,.14)}
+
+/* бирка */
+#ticket .wrapt{position:absolute;inset:0;display:grid;place-items:center;padding:20px;overflow-y:auto}
+.tg{position:relative;width:min(440px,100%);background:var(--paper);color:var(--paper-ink);padding:64px 26px 26px;box-shadow:0 40px 80px -20px #000;clip-path:polygon(14% 0,86% 0,100% 7%,100% 100%,0 100%,0 7%);animation:drop .7s cubic-bezier(.2,.8,.2,1) both;transform-origin:50% 0}
+@keyframes drop{from{opacity:0;transform:translateY(-40px) rotate(-3deg)}to{opacity:1;transform:none}}
+.tg::before{content:"";position:absolute;left:50%;top:18px;width:18px;height:18px;border-radius:50%;background:var(--ink2);transform:translateX(-50%);box-shadow:inset 0 0 0 3px #8a6a2a}
+.tg .code{font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#8a6a2a;text-align:center}
+.tg h3{font-size:42px;text-align:center;font-weight:600;line-height:1;margin:6px 0 16px}
+.tg pre{font-family:var(--mono);font-size:12px;white-space:pre-wrap;line-height:1.55;border-block:1px dashed var(--paper-line);padding:14px 0;max-height:34vh;overflow:auto;user-select:all}
+.tg .tot{display:flex;justify-content:space-between;align-items:baseline;padding:14px 0 6px}
+.tg .tot b{font-family:var(--serif);font-size:40px;font-weight:600}
+.tg .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.tg .btn{border-color:var(--paper-ink);color:var(--paper-ink);flex:1}
+.tg .btn:hover{background:var(--paper-ink);color:var(--paper)}
+.tg .btn.gold{background:var(--brass);color:#1a1307}
+
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,30px);background:var(--ivory);color:var(--ink);padding:13px 22px;font-size:14px;z-index:120;opacity:0;pointer-events:none;transition:.3s;max-width:90vw;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast.err{background:#f2c9bf}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important}
+  .hang .sw2{animation:none}
+}
+</style>
+</head>
+<body>
+
+<!-- общие определения: узоры, тени, обрезка -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <pattern id="p-pin" width="6" height="6" patternUnits="userSpaceOnUse"><rect width=".8" height="6" fill="rgba(240,232,214,.5)"/></pattern>
+    <pattern id="p-pin-d" width="6" height="6" patternUnits="userSpaceOnUse"><rect width=".8" height="6" fill="rgba(30,24,12,.42)"/></pattern>
+    <pattern id="p-herr" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 8 L4 1 L8 8" fill="none" stroke="rgba(240,232,214,.3)" stroke-width=".9"/></pattern>
+    <pattern id="p-herr-d" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 8 L4 1 L8 8" fill="none" stroke="rgba(30,24,12,.3)" stroke-width=".9"/></pattern>
+    <pattern id="p-check" width="14" height="14" patternUnits="userSpaceOnUse"><path d="M0 .5 H14 M.5 0 V14" stroke="rgba(240,232,214,.28)" stroke-width="1"/><path d="M7 0 V14 M0 7 H14" stroke="rgba(240,232,214,.12)" stroke-width="3"/></pattern>
+    <pattern id="p-check-d" width="14" height="14" patternUnits="userSpaceOnUse"><path d="M0 .5 H14 M.5 0 V14" stroke="rgba(30,24,12,.3)" stroke-width="1"/><path d="M7 0 V14 M0 7 H14" stroke="rgba(30,24,12,.1)" stroke-width="3"/></pattern>
+    <linearGradient id="p-sheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".30"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset=".62" stop-color="#000" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity=".16"/></linearGradient>
+    <linearGradient id="g-shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".12"/><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".34"/></linearGradient>
+    <clipPath id="vclip"><path d="M85 27 L115 27 L100 132 Z"/></clipPath>
+  </defs>
+</svg>
+
+<header class="hdr">
+  <a class="logo" href="#top" aria-label="Taev Luxe"><b>TAEV</b><i>LUXE</i></a>
+  <nav class="nav" aria-label="Разделы">
+    <a href="#size">Размер</a>
+    <a href="#catalog">Каталог</a>
+    <a href="#look">Образ</a>
+    <button type="button" id="navFit">Примерочная</button>
+    <a href="#visit">Адрес</a>
+  </nav>
+  <div class="tools">
+    <button class="ibtn" id="favBtn" type="button" aria-label="Избранное">
+      <svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>
+      <span class="cnt" id="favCnt" data-n="0">0</span>
+    </button>
+    <button class="ibtn" id="cartBtn" type="button" aria-label="Заявка">
+      <svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+      <span class="cnt" id="cartCnt" data-n="0">0</span>
+    </button>
+    <button class="ibtn burger" id="burger" type="button" aria-label="Меню"><svg viewBox="0 0 24 24"><path d="M4 8h16M4 16h16"/></svg></button>
+  </div>
+</header>
+
+<main id="top">
+  <!-- ГЕРОЙ -->
+  <section class="hero" aria-label="Главная">
+    <canvas id="cloth" aria-hidden="true"></canvas>
+    <div class="wrap hero-in">
+      <span class="eyebrow">Прокат и покупка · Ош</span>
+      <h1><span class="ln"><span>Костюм,</span></span><span class="ln"><span>который <em>помнят</em></span></span></h1>
+      <p class="lead">Классика, смокинги и костюмы на свадьбу, выпускной и важные встречи. Введите мерки, и мы покажем, что сядет по фигуре и есть ли в наличии.</p>
+      <div class="hero-cta">
+        <a class="btn gold" href="#size">Подобрать размер</a>
+        <a class="btn" href="#catalog">Смотреть костюмы</a>
+        <button class="btn" type="button" id="heroFit">Примерочная</button>
+      </div>
+      <div class="hero-meta">
+        <span><b>4,7</b> · 52 оценки в 2ГИС</span>
+        <span>Навои, 34 · 1 этаж</span>
+        <span><i class="dotlive" id="dotlive"></i><b id="status"></b></span>
+      </div>
+    </div>
+  </section>
+  <div class="mq" aria-hidden="true"><div class="mq-t" id="mq"></div></div>
+
+  <!-- РАЗМЕР -->
+  <section class="sec paper" id="size">
+    <div class="wrap">
+      <span class="eyebrow">Подбор размера</span>
+      <h2>Напишите мерки. Остальное <em>посчитаем</em></h2>
+      <p class="sub" style="margin-bottom:38px">Вставьте мерки одной строкой или двигайте ползунки. Размер пиджака и брюк, длина и посадка появятся сразу, а каталог покажет, что есть в вашем размере.</p>
+      <div class="sz-grid">
+        <div>
+          <div class="smart">
+            <label for="smart">Мерки одной строкой</label>
+            <input id="smart" type="text" inputmode="text" autocomplete="off" placeholder="рост 182 грудь 102 талия 88">
+            <div class="ex" id="smartEx"></div>
+          </div>
+          <div class="fld"><label for="nh">Рост</label><div class="num"><input id="nh" type="number" min="150" max="210" value="180"><span class="u">см</span></div><input id="rh" type="range" min="150" max="210" value="180" aria-label="Рост"><small>Без обуви, стоя ровно.</small></div>
+          <div class="fld"><label for="nc">Обхват груди</label><div class="num"><input id="nc" type="number" min="80" max="140" value="100"><span class="u">см</span></div><input id="rc" type="range" min="80" max="140" value="100" aria-label="Обхват груди"><small>По самым выступающим точкам, лента ровно под подмышками.</small></div>
+          <div class="fld"><label for="nw">Обхват талии</label><div class="num"><input id="nw" type="number" min="60" max="130" value="86"><span class="u">см</span></div><input id="rw" type="range" min="60" max="130" value="86" aria-label="Обхват талии"><small>На уровне пупка, не втягивая живот.</small></div>
+          <div class="pref"><span class="lbl">Как носить</span>
+            <div class="seg" id="prefSeg" role="group" aria-label="Посадка"><button type="button" data-p="slim" aria-pressed="false">Приталенно</button><button type="button" data-p="classic" aria-pressed="true">Классика</button><button type="button" data-p="free" aria-pressed="false">Свободно</button></div>
+          </div>
+        </div>
+        <div class="rt" id="rt" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- КАТАЛОГ -->
+  <section class="sec" id="catalog">
+    <div class="wrap">
+      <div class="head">
+        <div><span class="eyebrow">Каталог</span><h2>Костюмы <em>на любой повод</em></h2><p class="sub">Нажмите на костюм, чтобы выбрать ткань, размер и дату.</p></div>
+        <div class="seg lt" id="modeSeg" role="group" aria-label="Прокат или покупка"><button type="button" data-m="rent" aria-pressed="true">Прокат</button><button type="button" data-m="buy" aria-pressed="false">Покупка</button></div>
+      </div>
+      <div class="bar">
+        <div class="seg lt grow" id="styleSeg" role="group" aria-label="Повод" style="max-width:100%;overflow-x:auto"></div>
+        <button class="tgl" type="button" id="mineTgl" aria-pressed="false"><i></i><span id="mineLbl">Только мой размер</span></button>
+        <button class="tgl" type="button" id="favTgl" aria-pressed="false"><i></i>Избранное</button>
+      </div>
+      <div class="grid" id="grid"></div>
+    </div>
+  </section>
+
+  <!-- ОБРАЗ -->
+  <section class="sec look" id="look">
+    <div class="wrap">
+      <span class="eyebrow">Конструктор образа</span>
+      <h2>Соберите образ <em>целиком</em></h2>
+      <p class="sub" style="margin-bottom:34px">Выберите костюм, рубашку, галстук или бабочку и обувь. Манекен оденется сразу, а образ можно отправить в заявку.</p>
+      <div class="lk">
+        <div class="lk-stage">
+          <div class="lk-tabs" id="lkTabs" role="group" aria-label="Готовые образы"></div>
+          <div class="lk-man" id="lkMan"></div>
+          <p class="lk-note" id="lkNote"></p>
+        </div>
+        <div>
+          <div id="lkRows"></div>
+          <div class="lsum"><span class="lbl eyebrow" id="lkSumL">Костюм</span><b id="lkTotal"></b></div>
+          <div class="lcta"><button class="btn" type="button" id="lkAdd">В заявку</button><button class="btn gold" type="button" id="lkBuy">Оформить образ</button></div>
+          <p class="lwarn" id="lkWarn"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- КАК ЭТО РАБОТАЕТ -->
+  <section class="sec" id="how">
+    <div class="wrap">
+      <span class="eyebrow">Как это работает</span>
+      <h2 style="margin-bottom:34px">Три шага до <em>идеальной посадки</em></h2>
+      <div class="steps">
+        <div><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 9h18v6H3z"/><path d="M7 9v3M11 9v2M15 9v3M19 9v2"/></svg></span><h3>Введите мерки</h3><p>Рост, грудь и талия. Размер пиджака и брюк считается отдельно, потому что у многих фигура не совпадает со стандартным комплектом.</p></div>
+        <div><span class="ico"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="1"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></span><h3>Выберите дату</h3><p>Для проката укажите день события. Мы покажем, свободен ли костюм в вашем размере, и предложим ближайший свободный день.</p></div>
+        <div><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 4a2 2 0 1 1 2 2c-1 .4-2 1-2 2v1"/><path d="M3 18l9-7 9 7z"/></svg></span><h3>Примерьте и заберите</h3><p>Заявка уходит в магазин на Навои, 34. Приходите в удобное время, подгоним длину рукавов и брюк.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- АДРЕС -->
+  <section class="sec visit" id="visit">
+    <div class="wrap vgrid">
+      <div>
+        <span class="eyebrow">Как добраться</span>
+        <h2>Два магазина <em>в Оше</em></h2>
+        <div class="br"><b>ул. Алишера Навои, 34</b><span>1 этаж · ежедневно 09:00–20:00</span></div>
+        <div class="br"><b>ул. Аскар Шакиров, 248/1</b><span>Часы работы уточните в 2ГИС</span></div>
+      </div>
+      <div>
+        <div class="rate"><span class="n">4,7</span><div><div class="stars">★★★★★</div><div style="margin-top:6px">52 оценки в 2ГИС</div><div class="note">Филиал на Навои, 34</div></div></div>
+        <div class="vcta">
+          <a class="btn gold" target="_blank" rel="noopener" href="https://2gis.kg/osh/search/%D0%A2%D0%B0%D0%B5%D0%B2/firm/70000001034845116/72.800355%2C40.537693">Маршрут в 2ГИС</a>
+          <button class="btn" type="button" id="visitTable">Таблица размеров</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="fwrap"><footer><span>Taev Luxe · Ош · концепт-макет, не официальный сайт магазина</span><span>Цены проката, адреса и рейтинг из 2ГИС. Цены покупки, наличие и сами костюмы в макете являются примерами.</span></footer></div>
+
+<!-- Примерочная -->
+<div class="ov" id="fit" role="dialog" aria-modal="true" aria-label="Примерочная">
+  <div class="sheet">
+    <button class="xbtn" type="button" data-x="fit">Закрыть</button>
+    <div class="fit-in">
+      <div><h3>Примерочная</h3><p>Нажмите на вешалку, чтобы открыть костюм</p></div>
+      <div class="rail" id="hangers"></div>
+      <div class="fit-floor"></div>
+    </div>
+    <div class="cur l"></div><div class="cur r"></div>
+  </div>
+</div>
+
+<!-- Карточка костюма -->
+<div class="ov" id="item" role="dialog" aria-modal="true" aria-label="Карточка костюма">
+  <div class="bd" data-x="item"></div>
+  <div class="sheet md">
+    <button class="xbtn" type="button" data-x="item">Закрыть</button>
+    <div class="it">
+      <div class="it-stage"><div id="itSvg"></div><div class="swatch" id="itSw"></div><span class="swl" id="itSwl"></span></div>
+      <div class="it-info">
+        <div><span class="eyebrow" id="iStyle"></span><h3 id="iName"></h3><p class="fab" id="iFab"></p></div>
+        <div class="seg lt" id="iMode" role="group" aria-label="Прокат или покупка"><button type="button" data-m="rent" aria-pressed="true">Прокат</button><button type="button" data-m="buy" aria-pressed="false">Покупка</button></div>
+        <div class="pbig" id="iPrice"></div>
+        <div><span class="lbl eyebrow">Ткань</span><div class="sws" id="iSws" role="radiogroup" aria-label="Цвет" style="margin-top:10px"></div></div>
+        <div><span class="lbl eyebrow">Размер</span><div class="sizes" id="iSizes" role="radiogroup" aria-label="Размер" style="margin-top:10px"></div><p class="note" id="iSizeNote" style="margin-top:8px"></p></div>
+        <div class="dt" id="iDate"><label class="lbl eyebrow" for="iDay">Дата события</label><input type="date" id="iDay"><div class="dstat" id="iDstat"></div></div>
+        <div class="cta2"><button class="btn" type="button" id="iAdd">В заявку</button><button class="btn gold" type="button" id="iBuy">Заказать сразу</button></div>
+        <div class="pager"><button class="link" type="button" id="iPrev">← Пред.</button><span id="iPager"></span><button class="link" type="button" id="iNext">След. →</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Заявка -->
+<div class="ov" id="cart" role="dialog" aria-modal="true" aria-label="Заявка">
+  <div class="bd" data-x="cart"></div>
+  <aside class="dr">
+    <div class="d-head"><h3>Заявка</h3><button class="xbtn" type="button" data-x="cart">Закрыть</button></div>
+    <div class="d-body" id="cartBody"></div>
+    <div class="d-foot" id="cartFoot">
+      <div class="sum"><span>Итого</span><b id="cartTotal">0 сом</b></div>
+      <input id="cName" type="text" placeholder="Ваше имя" autocomplete="name" aria-label="Ваше имя">
+      <button class="btn gold" type="button" id="mkBtn">Сформировать заявку</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span class="note">Заявка сохранится на этом устройстве.</span><button class="link" type="button" id="clearBtn">Очистить</button></div>
+    </div>
+  </aside>
+</div>
+
+<!-- Таблица размеров -->
+<div class="ov" id="sizesD" role="dialog" aria-modal="true" aria-label="Таблица размеров">
+  <div class="bd" data-x="sizesD"></div>
+  <aside class="dr">
+    <div class="d-head"><h3>Размеры</h3><button class="xbtn" type="button" data-x="sizesD">Закрыть</button></div>
+    <div class="d-body">
+      <p class="note" style="margin-top:14px">Мерки в сантиметрах. Это ориентир, точную длину рукавов и брюк подгоним при примерке.</p>
+      <table class="sz-t"><thead><tr><th>Размер</th><th>Грудь</th><th>Талия</th><th>Брюки</th></tr></thead><tbody id="szBody"></tbody></table>
+      <p class="note" style="margin-top:16px">Длина: короткий до 170 см, стандарт 170–182 см, длинный от 183 см. Между двумя размерами для свободной посадки берите больший.</p>
+    </div>
+  </aside>
+</div>
+
+<!-- Бирка -->
+<div class="ov" id="ticket" role="dialog" aria-modal="true" aria-label="Заявка готова">
+  <div class="bd" data-x="ticket"></div>
+  <div class="wrapt">
+    <div class="tg" id="tg">
+      <div class="code" id="tCode"></div>
+      <h3>Заявка готова</h3>
+      <pre id="tText"></pre>
+      <div class="tot"><span class="lbl">Итого</span><b id="tTot"></b></div>
+      <div class="acts"><button class="btn gold" type="button" id="tCopy">Скопировать</button><a class="btn" id="tWa" target="_blank" rel="noopener" href="#">WhatsApp</a></div>
+      <button class="link" type="button" data-x="ticket" style="margin-top:14px;color:var(--paper-mute)">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<!-- Меню -->
+<div class="ov" id="menu" role="dialog" aria-modal="true" aria-label="Меню">
+  <div class="sheet">
+    <button class="xbtn" type="button" data-x="menu">Закрыть</button>
+    <a href="#size" data-x="menu">Размер</a><a href="#catalog" data-x="menu">Каталог</a><a href="#look" data-x="menu">Образ</a>
+    <button class="m" type="button" id="menuFit">Примерочная</button><a href="#visit" data-x="menu">Адрес</a>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(()=>{
+'use strict';
+/* ============================ НАСТРОЙКИ ============================ */
+const WA='996XXXXXXXXX';            // номер магазина в международном формате, без + и пробелов
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ============================ ДАННЫЕ ============================ */
+const FAB={black:['Чёрный','#16181c'],navy:['Тёмно-синий','#1c2a4a'],charcoal:['Графит','#3b4048'],burgundy:['Бордо','#5e1f2e'],emerald:['Изумруд','#17493a'],ivory:['Слоновая кость','#e6dfcf'],sand:['Песочный','#b8a07a'],grey:['Серый','#8c9097']};
+const SHIRT={white:['Белая','#f1eee6'],sky:['Голубая','#c6d6e8'],champ:['Шампань','#e6d5ae'],ink:['Чёрная','#17181b']};
+const TIE={burgundy:['Бордо','#6a1b2b'],navy:['Синий','#1b2c55'],black:['Чёрный','#101113'],brass:['Золото','#b8913f'],silver:['Серебро','#b7bbc2'],emerald:['Изумруд','#1d5a45']};
+const SHOE={black:['Чёрные','#101113'],brown:['Коричневые','#4a2c1c'],wine:['Бордо','#4a1a24']};
+const SIZES=[46,48,50,52,54,56,58];
+const S=s=>Object.fromEntries(s.split(' ').map(x=>x.split(':').map(Number)));
+const SUITS=[
+ {id:1,name:'Нуар',tags:['Свадьба','Деловой'],fabric:'Шерсть 70%, полиэстер 30%. Гладкая ткань, классический крой',pat:'solid',colors:['black','navy','charcoal'],rent:1500,buy:14900,stock:S('46:1 48:2 50:3 52:3 54:2 56:1 58:0')},
+ {id:2,name:'Контраст',tags:['Свадьба','Выпускной'],fabric:'Комбинированный: светлый пиджак и тёмные брюки',pat:'solid',colors:['ivory','sand'],trouser:'black',rent:1800,buy:17800,stock:S('46:0 48:1 50:2 52:2 54:1 56:1 58:1')},
+ {id:3,name:'Полночь',tags:['Деловой'],fabric:'Шерсть с тонкой полоской, приталенный крой',pat:'pin',colors:['navy','charcoal'],rent:1700,buy:17500,stock:S('46:1 48:1 50:2 52:1 54:1 56:0 58:0')},
+ {id:4,name:'Графит',tags:['Деловой','Выпускной'],fabric:'Шерсть, ёлочка (хэрринбон)',pat:'herr',colors:['charcoal','grey'],rent:1600,buy:16900,stock:S('46:0 48:2 50:3 52:2 54:2 56:1 58:1')},
+ {id:5,name:'Слоновая кость',tags:['Свадьба'],fabric:'Лёгкая шерсть с шёлком, светлый тон для церемонии',pat:'solid',colors:['ivory','sand'],rent:1800,buy:19800,stock:S('46:1 48:1 50:2 52:2 54:1 56:0 58:0')},
+ {id:6,name:'Изумруд',tags:['Вечер'],fabric:'Бархат с глубоким блеском',pat:'velvet',colors:['emerald','burgundy'],rent:1800,buy:21500,stock:S('46:0 48:1 50:1 52:1 54:1 56:1 58:0')},
+ {id:7,name:'Песок',tags:['Свадьба','Выпускной'],fabric:'Лён и хлопок, лёгкая клетка, для лета',pat:'check',colors:['sand','grey'],rent:1500,buy:13800,stock:S('46:1 48:2 50:2 52:3 54:1 56:1 58:1')},
+ {id:8,name:'Смокинг',tags:['Вечер','Свадьба'],fabric:'Шерсть, атласные лацканы',pat:'solid',satin:true,colors:['black','navy'],rent:1800,buy:24500,stock:S('46:0 48:1 50:2 52:2 54:2 56:1 58:0')},
+ {id:9,name:'Синий классик',tags:['Выпускной','Деловой'],fabric:'Шерсть, однотонный, универсальный',pat:'solid',colors:['navy','black'],rent:1500,buy:12900,stock:S('46:2 48:3 50:4 52:3 54:2 56:1 58:1')},
+ {id:10,name:'Серебро',tags:['Выпускной'],fabric:'Светлая клетка, лёгкая посадка',pat:'check',colors:['grey','charcoal'],rent:1500,buy:11900,stock:S('46:1 48:1 50:2 52:2 54:0 56:0 58:0')}
+];
+const STYLES=['Все','Свадьба','Выпускной','Деловой','Вечер'];
+const FEATURED=[1,5,8,3,6];
+const LOOKS=[
+ {name:'Свадьба',suit:5,color:'ivory',shirt:'white',tie:['bow','black'],shoes:'brown',note:'Светлый костюм и бабочка'},
+ {name:'Выпускной',suit:9,color:'navy',shirt:'white',tie:['tie','silver'],shoes:'black',note:'Синий классик с серебряным галстуком'},
+ {name:'Деловой',suit:3,color:'navy',shirt:'sky',tie:['tie','burgundy'],shoes:'brown',note:'Полоска, голубая рубашка и бордо'},
+ {name:'Вечер',suit:8,color:'black',shirt:'white',tie:['bow','black'],shoes:'black',note:'Смокинг с атласными лацканами'},
+ {name:'Бархат',suit:6,color:'emerald',shirt:'white',tie:['bow','black'],shoes:'black',note:'Изумрудный бархат для вечера'}
+];
+
+/* ============================ УТИЛИТЫ ============================ */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const byId=id=>SUITS.find(i=>i.id===id);
+const money=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' сом';
+const lum=h=>{const n=parseInt(h.slice(1),16);return .299*(n>>16)+.587*((n>>8)&255)+.114*(n&255)};
+const store={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseYmd=s=>new Date(s+'T12:00:00');
+const addDays=(s,n)=>{const d=parseYmd(s);d.setDate(d.getDate()+n);return ymd(d)};
+const dayRu=s=>parseYmd(s).toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
+const daysTo=s=>Math.round((parseYmd(s)-parseYmd(ymd(new Date())))/864e5);
+const TODAY=ymd(new Date());
+const booked=(id,size,d)=>hash(id+'|'+size+'|'+d)%100<24;
+const nextFree=(id,size,d)=>{let x=d;for(let i=0;i<40;i++){x=addDays(x,1);if(!booked(id,size,x))return x}return null};
+const toastEl=$('#toast');let toastT;
+function toast(msg,err){toastEl.textContent=msg;toastEl.classList.toggle('err',!!err);toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),2400)}
+
+/* ============================ СОСТОЯНИЕ ============================ */
+const saved=store.get('taevluxe_v1',{});
+const st={
+  m:Object.assign({h:180,c:100,w:86,pref:'classic'},saved.m||{}),
+  favs:new Set(saved.favs||[]),
+  cart:(saved.cart||[]).filter(l=>byId(l.id)),
+  mode:saved.mode||'rent',
+  style:'Все',onlyMine:false,onlyFav:false,
+  event:saved.event&&saved.event>=TODAY?saved.event:addDays(TODAY,14),
+  chosen:{}
+};
+const persist=()=>store.set('taevluxe_v1',{m:st.m,favs:[...st.favs],cart:st.cart,mode:st.mode,event:st.event});
+
+/* ============================ РИСОВАНИЕ КОСТЮМА ============================ */
+const BODY='M84 24 L58 34 C44 38 34 52 30 78 L22 166 L43 171 L54 110 L56 196 C80 204 120 204 144 196 L146 110 L157 171 L178 166 L170 78 C166 52 156 38 142 34 L116 24 C110 36 90 36 84 24 Z';
+const VSH='M85 27 L115 27 L100 132 Z';
+function overlays(path,pat,l){
+  if(pat==='solid')return '';
+  if(pat==='velvet')return `<path d="${path}" fill="url(#p-sheen)"/><path d="${path}" fill="url(#p-sheen)" opacity=".7"/>`;
+  const light=l>150;
+  return `<path class="po-l" d="${path}" fill="url(#p-${pat})" style="opacity:${light?0:1}"/><path class="po-d" d="${path}" fill="url(#p-${pat}-d)" style="opacity:${light?1:0}"/>`;
+}
+function suitG(o){
+  const jc=o.jc,tc=o.tc||o.jc,pat=o.pat||'solid',leg=o.leg||290,shirt=o.shirt||'#f1eee6',tie=o.tie||null;
+  const edge='rgba(0,0,0,.6)';
+  const TR=`M60 196 L140 196 L144 ${leg} L106 ${leg} L100 228 L94 ${leg} L56 ${leg} Z`;
+  let g=`<path class="ft" d="${TR}" style="fill:${tc}" stroke="${edge}" stroke-width="1.3" stroke-linejoin="round"/>${overlays(TR,o.pat==='velvet'?'velvet':pat,lum(tc))}<path d="${TR}" fill="url(#g-shade)"/><path d="M79 208 L76 ${leg} M121 208 L124 ${leg}" stroke="rgba(0,0,0,.35)" stroke-width="1" fill="none"/>`;
+  g+=`<path class="fj" d="${BODY}" style="fill:${jc}" stroke="${edge}" stroke-width="1.4" stroke-linejoin="round"/>${overlays(BODY,pat,lum(jc))}<path d="${BODY}" fill="url(#g-shade)"/>`;
+  g+=`<g clip-path="url(#vclip)"><path d="${VSH}" fill="${shirt}"/>`;
+  if(tie&&tie.type==='tie')g+=`<path d="M95 36 L105 36 L104 46 L96 46 Z" fill="${tie.color}"/><path d="M96 46 L104 46 L108 116 L100 128 L92 116 Z" fill="${tie.color}"/><path d="M96 46 L100 128" stroke="rgba(255,255,255,.18)" stroke-width="1"/>`;
+  g+=`</g><path d="M88 24 L100 38 L112 24 L113 31 L100 45 L87 31 Z" fill="${shirt}" stroke="rgba(0,0,0,.35)" stroke-width=".8"/>`;
+  if(tie&&tie.type==='bow')g+=`<path d="M100 38 L84 30 L84 46 Z M100 38 L116 30 L116 46 Z" fill="${tie.color}" stroke="rgba(0,0,0,.4)" stroke-width=".8"/><rect x="96.5" y="34.5" width="7" height="7" rx="1.5" fill="${tie.color}" stroke="rgba(0,0,0,.4)" stroke-width=".8"/>`;
+  const LP='M84 24 L62 52 L70 58 L88 100 L100 134 L86 28 Z',RP='M116 24 L138 52 L130 58 L112 100 L100 134 L114 28 Z';
+  for(const p of [LP,RP]){g+=`<path class="fj" d="${p}" style="fill:${jc}" stroke="${edge}" stroke-width="1.3" stroke-linejoin="round"/>`;
+    if(o.satin)g+=`<path d="${p}" fill="#0a0a0c" opacity=".85"/><path d="${p}" fill="url(#p-sheen)"/>`;else g+=`<path d="${p}" fill="rgba(255,255,255,.07)"/>`}
+  g+=`<g fill="none" stroke="rgba(0,0,0,.5)" stroke-width="1.1" stroke-linecap="round"><path d="M100 134 L100 200"/><path d="M58 36 C60 70 57 92 54 110"/><path d="M142 36 C140 70 143 92 146 110"/><path d="M62 163 L86 161 M114 161 L138 163"/><path d="M23 158 L44 163 M177 158 L156 163"/></g>`;
+  g+=`<g fill="rgba(0,0,0,.65)"><circle cx="100" cy="150" r="2.4"/><circle cx="100" cy="170" r="2.4"/></g>`;
+  g+=`<path d="M121 92 L134 90 L134 95 L121 97 Z" fill="rgba(0,0,0,.28)" stroke="rgba(0,0,0,.45)" stroke-width=".8"/><path d="M123 91 L127 85 L131 90 Z" fill="${shirt}" opacity=".95"/>`;
+  return g;
+}
+function updateSuitColors(root,jc,tc){
+  $$('.fj',root).forEach(e=>e.style.fill=jc);$$('.ft',root).forEach(e=>e.style.fill=tc);
+  const lj=lum(jc)>150,lt=lum(tc)>150;
+  $$('.po-l',root).forEach((e,i)=>e.style.opacity=(i%2===0?lj:lj)?0:1);
+  $$('.po-d',root).forEach(e=>e.style.opacity=lj?1:0);
+}
+const suitHex=(i,c)=>({jc:FAB[c][1],tc:FAB[i.trouser||c][1]});
+function thumb(i,c,extra){c=c||st.chosen[i.id]||i.colors[0];const h=suitHex(i,c);
+  return `<svg viewBox="0 0 200 300" aria-hidden="true">${suitG({...h,pat:i.pat,satin:i.satin,tie:{type:'tie',color:'#6a1b2b'},...(extra||{})})}</svg>`}
+function figure(l){ /* l: {i,c,shirt,tie:[type,color],shoes} */
+  const h=suitHex(l.i,l.c),skin='#d8d2c4',sh=SHOE[l.shoes][1];
+  const shoe=`<path d="M52 380 L94 380 L97 392 C97 402 70 404 47 398 C45 392 49 386 52 380 Z" fill="${sh}" stroke="rgba(0,0,0,.7)" stroke-width="1.2"/><path d="M47 398 C70 404 97 402 97 396" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="2"/>`;
+  return `<svg viewBox="0 0 200 470" role="img" aria-label="Манекен в образе"><ellipse cx="100" cy="452" rx="66" ry="6" fill="rgba(0,0,0,.45)"/><g transform="translate(0 56)">
+    ${shoe}<g transform="translate(200 0) scale(-1 1)">${shoe}</g>
+    <ellipse cx="100" cy="-24" rx="18" ry="23" fill="${skin}"/><path d="M91 -6 L109 -6 L111 28 L89 28 Z" fill="${skin}"/>
+    ${suitG({...h,pat:l.i.pat,satin:l.i.satin,leg:380,shirt:SHIRT[l.shirt][1],tie:l.tie[0]==='none'?null:{type:l.tie[0],color:TIE[l.tie[1]][1]}})}
+    <ellipse cx="33" cy="180" rx="7" ry="10" fill="${skin}"/><ellipse cx="167" cy="180" rx="7" ry="10" fill="${skin}"/></g></svg>`;
+}
+
+/* ============================ ОВЕРЛЕИ ============================ */
+const stack=[],lastFocus={};
+function openOv(id){const el=$('#'+id);if(!el||el.classList.contains('on'))return;
+  stack.push(id);el.classList.add('on');document.body.classList.add('lock');lastFocus[id]=document.activeElement;
+  if(id==='fit'){el.classList.remove('open');requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>el.classList.add('open'),reduced?0:250)))}
+  setTimeout(()=>{const f=$('.xbtn',el)||$('[data-x]',el);f&&f.focus({preventScroll:true})},60)}
+function closeOv(id){const el=$('#'+id);if(!el)return;el.classList.remove('on');if(id==='fit')el.classList.remove('open');
+  const k=stack.indexOf(id);if(k>-1)stack.splice(k,1);if(!stack.length)document.body.classList.remove('lock');
+  const lf=lastFocus[id];if(lf&&lf.focus)lf.focus({preventScroll:true})}
+document.addEventListener('click',e=>{const x=e.target.closest('[data-x]');if(x){closeOv(x.dataset.x)}});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&stack.length)closeOv(stack[stack.length-1])});
+function swipe(el,{l,r,d}){let sx=0,sy=0;el.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+  el.addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+    if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.4){dx<0?l&&l():r&&r()}else if(dy>100&&Math.abs(dy)>Math.abs(dx)*1.4&&d&&(el.scrollTop||0)<=0)d()},{passive:true})}
+
+/* ============================ РАЗМЕР ============================ */
+function calc(m){
+  const base=m.c/4;let j=Math.round(base)*2+(m.pref==='free'?2:0);
+  j=Math.min(58,Math.max(46,j));
+  let t=Math.min(56,Math.max(44,Math.round(m.w/4)*2));
+  const drop=j-t,diff=m.c-m.w;
+  const len=m.h<170?['Короткий','S']:m.h<=182?['Стандарт','R']:['Длинный','L'];
+  const fit=diff>=17?'Приталенный':diff>=10?'Классический':'Свободный';
+  const split=Math.abs(drop-6)>=4;
+  const avail=SUITS.filter(i=>i.stock[j]>0).length;
+  return {j,t,len,fit,drop,split,avail,tw:t*2};
+}
+function figSVG(m){
+  const cx=130,s=Math.min(52,Math.max(30,38+(m.c-100)*.34)),cw=Math.min(46,Math.max(22,30+(m.c-100)*.55)),ww=Math.min(42,Math.max(18,24+(m.w-86)*.5)),hw=ww+8;
+  const k=.87+.13*Math.min(1,Math.max(0,(m.h-150)/60));
+  const torso=`M${cx-9} 68 C${cx-s*.6} 74 ${cx-s} 80 ${cx-s} 96 L${cx-cw} 125 C${cx-cw} 150 ${cx-ww} 165 ${cx-ww} 190 L${cx-hw} 224 L${cx-hw+3} 382 L${cx-7} 382 L${cx} 248 L${cx+7} 382 L${cx+hw-3} 382 L${cx+hw} 224 L${cx+ww} 190 C${cx+ww} 165 ${cx+cw} 150 ${cx+cw} 125 L${cx+s} 96 C${cx+s} 80 ${cx+s*.6} 74 ${cx+9} 68 Z`;
+  let ticks='';for(let y=0;y<=60;y+=2){const yy=400-y*(380/60)*k;ticks+=`<path d="M236 ${yy} h${y%10===0?12:6}" stroke="#c9a45c" stroke-width="1"/>`}
+  const tape=(y,w,label)=>`<g class="tape go"><rect x="${cx-w-8}" y="${y-6}" width="${(w+8)*2}" height="12" fill="#e8d9a0"/><path d="${Array.from({length:Math.floor((w+8)*2/6)},(_,i)=>`M${cx-w-8+i*6+3} ${y-6} v${i%5===0?7:4}`).join(' ')}" stroke="#1a160e" stroke-width=".9"/><g transform="translate(${cx} ${y-18})"><rect x="-34" y="-12" width="68" height="20" fill="#c9a45c"/><text x="0" y="3" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11" font-weight="500" fill="#1a1307">${label}</text></g></g>`;
+  return `<svg viewBox="0 0 270 420" role="img" aria-label="Силуэт с мерками"><g transform="translate(0 ${400-400*k}) scale(1 ${k})"><ellipse cx="${cx}" cy="42" rx="19" ry="24" fill="#51452b"/><path d="${torso}" fill="#51452b" stroke="#8a7440" stroke-width="1.4"/><path d="M${cx-s+2} 98 L${cx-cw-16} 236 M${cx+s-2} 98 L${cx+cw+16} 236" stroke="#51452b" stroke-width="15" stroke-linecap="round"/></g>
+   ${tape(125*k+(400-400*k),cw+8,m.c+' см').replace(/<g class="tape go">/,'<g class="tape go" id="tpc">')}${tape(190*k+(400-400*k),ww+8,m.w+' см').replace(/<g class="tape go">/,'<g class="tape go" id="tpw">')}
+   <path d="M236 ${400-380*k} V400" stroke="#c9a45c" stroke-width="1.4"/>${ticks}<text x="232" y="${400-380*k-8}" text-anchor="end" font-family="JetBrains Mono,monospace" font-size="11" fill="#e6c887">${m.h} см</text></svg>`;
+}
+function renderSize(){
+  const m=st.m,r=calc(m);
+  $('#rt').innerHTML=`<div class="fig">${figSVG(m)}</div><div style="display:grid;gap:20px;min-width:0">
+   <div class="res-big"><div><div class="k">Пиджак</div><div class="v">${r.j}<small>EU</small></div></div><div><div class="k">Брюки</div><div class="v">${r.t}<small>EU</small></div></div></div>
+   <ul class="rl"><li><span><b>${r.len[0]}</b> рост, длину рукавов и брюк подгоним при примерке</span></li>
+   <li><span>Фигура: <b>${r.fit.toLowerCase()}</b> крой, перепад грудь/талия ${m.c-m.w} см</span></li>
+   <li><span>${r.split?`Пиджак ${r.j} и брюки ${r.t} лучше брать <b>раздельно</b>, мы соберём комплект`:`Подходит <b>готовый комплект</b>, раздельно собирать не нужно`}</span></li>
+   <li><span>В вашем размере: <b>${r.avail} из ${SUITS.length}</b> костюмов</span></li></ul>
+   <div class="res-cta"><button class="btn gold" type="button" id="showMine">Показать мои костюмы</button><button class="btn" type="button" id="tblBtn">Таблица</button></div></div>`;
+  $('#mineLbl').textContent=`Только мой размер (${r.j})`;
+  renderGrid();persist();
+}
+function setMeasure(p,quiet){
+  const lim={h:[150,210],c:[80,140],w:[60,130]};
+  for(const k of ['h','c','w']){if(p[k]!=null){const v=Math.min(lim[k][1],Math.max(lim[k][0],Math.round(+p[k])));if(!isNaN(v))st.m[k]=v}}
+  for(const k of ['h','c','w']){const n=$('#n'+k),r=$('#r'+k);if(n&&document.activeElement!==n)n.value=st.m[k];if(r)r.value=st.m[k]}
+  renderSize();if(!quiet)syncBuilderSize();
+}
+function parseSmart(s){
+  s=s.toLowerCase().replace(/,/g,' ');const out={};
+  const rx=[['h',/(?:рост|height|h)\s*[:=]?\s*(\d{2,3})/],['c',/(?:грудь|груди|ог|chest|c)\s*[:=]?\s*(\d{2,3})/],['w',/(?:талия|талии|от|waist|w)\s*[:=]?\s*(\d{2,3})/]];
+  for(const [k,r] of rx){const m=s.match(r);if(m)out[k]=+m[1]}
+  if(!Object.keys(out).length){const n=(s.match(/\d{2,3}/g)||[]).map(Number);if(n.length>=3){out.h=n[0];out.c=n[1];out.w=n[2]}}
+  return out;
+}
+$('#smart').addEventListener('input',e=>{const p=parseSmart(e.target.value);if(Object.keys(p).length)setMeasure(p)});
+['h','c','w'].forEach(k=>{
+  $('#n'+k).addEventListener('input',e=>{const v=+e.target.value;if(v>=+e.target.min&&v<=+e.target.max)setMeasure({[k]:v})});
+  $('#n'+k).addEventListener('change',e=>{setMeasure({[k]:+e.target.value||st.m[k]});e.target.value=st.m[k]});
+  $('#r'+k).addEventListener('input',e=>setMeasure({[k]:+e.target.value}));
+});
+$('#prefSeg').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;st.m.pref=b.dataset.p;$$('#prefSeg button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderSize();syncBuilderSize()});
+$('#smartEx').innerHTML=['182 102 88','рост 175 грудь 96 талия 82','рост 190 грудь 112 талия 100'].map(t=>`<button class="chip" type="button">${t}</button>`).join('');
+$('#smartEx').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;$('#smart').value=b.textContent;setMeasure(parseSmart(b.textContent))});
+$('#rt').addEventListener('click',e=>{
+  if(e.target.closest('#showMine')){st.onlyMine=true;$('#mineTgl').setAttribute('aria-pressed',true);renderGrid();$('#catalog').scrollIntoView({behavior:reduced?'auto':'smooth'})}
+  if(e.target.closest('#tblBtn'))openSizeTable();
+});
+function openSizeTable(){const r=calc(st.m);
+  $('#szBody').innerHTML=SIZES.map(z=>`<tr class="${z===r.j?'me':''}"><td>${z}</td><td>${z*2}</td><td>${z*2-12}</td><td>${z-6}</td></tr>`).join('');openOv('sizesD')}
+$('#visitTable').addEventListener('click',openSizeTable);
+const mySize=()=>calc(st.m).j;
+
+/* ============================ КАТАЛОГ ============================ */
+const price=i=>st.mode==='rent'?i.rent:i.buy;
+function renderStyleSeg(){$('#styleSeg').innerHTML=STYLES.map(s=>`<button type="button" data-s="${s}" aria-pressed="${s===st.style}">${s}</button>`).join('')}
+function renderGrid(){
+  const ms=mySize();
+  const list=SUITS.filter(i=>(st.style==='Все'||i.tags.includes(st.style))&&(!st.onlyMine||i.stock[ms]>0)&&(!st.onlyFav||st.favs.has(i.id)));
+  $('#grid').innerHTML=list.length?list.map(i=>{const c=st.chosen[i.id]||i.colors[0],ok=i.stock[ms]>0;
+    return `<div class="pc"><button type="button" class="open" data-open="${i.id}"><div class="pic">${thumb(i,c)}<span class="tag ${ok?'ok':'no'}">${ok?`Размер ${ms} в наличии`:`Размер ${ms} под заказ`}</span></div>
+    <div class="cap"><span class="st">${i.tags.join(' · ')}</span><div class="nm">${i.name}</div><div class="pr">${money(price(i))}${st.mode==='rent'?' <s>в сутки</s>':''}</div>
+    <div class="dots">${i.colors.map(k=>`<span class="dot" style="background:${FAB[k][1]}" title="${FAB[k][0]}"></span>`).join('')}</div></div></button>
+    <button type="button" class="heart ${st.favs.has(i.id)?'on':''}" data-fav="${i.id}" aria-label="В избранное" aria-pressed="${st.favs.has(i.id)}"><svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg></button></div>`}).join('')
+   :`<p class="empty">${st.onlyFav?'В избранном пока пусто. Нажмите на сердечко у любого костюма.':'В этом размере ничего не нашлось. Снимите фильтр или выберите другой повод.'}</p>`;
+}
+$('#grid').addEventListener('click',e=>{const f=e.target.closest('[data-fav]');if(f){toggleFav(+f.dataset.fav);return}const o=e.target.closest('[data-open]');if(o)openItem(+o.dataset.open)});
+$('#grid').addEventListener('pointermove',e=>{const p=e.target.closest('.pic');if(!p)return;const r=p.getBoundingClientRect();p.style.setProperty('--mx',((e.clientX-r.left)/r.width*100)+'%');p.style.setProperty('--my',((e.clientY-r.top)/r.height*100)+'%')});
+function toggleFav(id){st.favs.has(id)?st.favs.delete(id):st.favs.add(id);persist();renderGrid();badges();if(cur&&cur.id===id)paintHeartless()}
+function paintHeartless(){}
+function badges(){const n=st.cart.reduce((s,l)=>s+l.qty,0);const c=$('#cartCnt');c.textContent=n;c.dataset.n=n;const f=$('#favCnt');f.textContent=st.favs.size;f.dataset.n=st.favs.size;$('#favBtn').classList.toggle('act',st.onlyFav)}
+$('#styleSeg').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;st.style=b.dataset.s;renderStyleSeg();renderGrid()});
+function setMode(m){st.mode=m;$$('#modeSeg button,#iMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));persist();renderGrid();if(cur)renderItem();renderLook()}
+$('#modeSeg').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b)setMode(b.dataset.m)});
+$('#iMode').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b)setMode(b.dataset.m)});
+$('#mineTgl').addEventListener('click',()=>{st.onlyMine=!st.onlyMine;$('#mineTgl').setAttribute('aria-pressed',st.onlyMine);renderGrid()});
+function setFav(v){st.onlyFav=v;$('#favTgl').setAttribute('aria-pressed',v);renderGrid();badges()}
+$('#favTgl').addEventListener('click',()=>setFav(!st.onlyFav));
+$('#favBtn').addEventListener('click',()=>{setFav(!st.onlyFav);$('#catalog').scrollIntoView({behavior:reduced?'auto':'smooth'})});
+
+/* ============================ КАРТОЧКА ============================ */
+let cur=null;
+function openItem(id,dir){const i=byId(id);if(!i)return;
+  const ms=mySize();
+  const prev=cur&&cur.id===id?cur:null;
+  cur={id,item:i,color:st.chosen[id]||i.colors[0],size:i.stock[ms]>0?ms:([...SIZES].sort((a,b)=>Math.abs(a-ms)-Math.abs(b-ms)).find(z=>i.stock[z]>0)||ms),date:st.event};
+  const h=suitHex(i,cur.color);
+  $('#itSvg').innerHTML=`<svg viewBox="0 0 200 300" aria-label="${i.name}">${suitG({...h,pat:i.pat,satin:i.satin,tie:{type:'tie',color:'#6a1b2b'}})}</svg>`;
+  $('#iDay').min=TODAY;$('#iDay').value=cur.date;
+  renderItem(true);if(!$('#item').classList.contains('on'))openOv('item');$('#item .sheet').scrollTop=0}
+function renderItem(){
+  const {item:i,color,size,date}=cur,ms=mySize();
+  $('#iStyle').textContent=i.tags.join(' · ');$('#iName').textContent=i.name;$('#iFab').textContent=i.fabric+(i.trouser?' · брюки: '+FAB[i.trouser][0].toLowerCase():'');
+  $('#iPrice').innerHTML=money(price(i))+`<small>${st.mode==='rent'?'за сутки':'покупка'}</small>`;
+  $('#iSws').innerHTML=i.colors.map(c=>`<button type="button" class="sw" role="radio" aria-checked="${c===color}" aria-label="${FAB[c][0]}" data-c="${c}" style="background:${FAB[c][1]}"></button>`).join('');
+  $('#iSizes').innerHTML=SIZES.map(z=>{const n=i.stock[z]||0;return `<button type="button" class="sz ${z===ms?'mine':''}" role="radio" aria-checked="${z===size}" data-z="${z}" ${n?'':'disabled'}>${z}<small>${n?(n<=1?'1 шт.':n+' шт.'):'нет'}</small></button>`}).join('');
+  $('#iSizeNote').textContent=i.stock[ms]>0?`Точка на размере отмечает ваш (${ms}).`:`Вашего размера (${ms}) сейчас нет в наличии. Выберите ближайший, подгоним в магазине.`;
+  const rent=st.mode==='rent';$('#iDate').hidden=!rent;
+  if(rent){const bk=booked(i.id,size,date);const nf=bk?nextFree(i.id,size,date):null;
+    $('#iDstat').className='dstat '+(bk?'no':'ok');
+    $('#iDstat').innerHTML=bk?`На ${dayRu(date)} размер ${size} занят. Ближайший свободный день: <button class="link" type="button" id="takeNf" data-d="${nf}">${nf?dayRu(nf):'нет'}</button>`
+      :`Свободно на ${dayRu(date)}${daysTo(date)>=0?` · до события ${daysTo(date)} дн.`:''}`}
+  $('#iBuy').textContent=rent?'Забронировать':'Заказать сразу';
+  const idx=SUITS.indexOf(i);$('#iPager').textContent=`${idx+1} / ${SUITS.length}`;
+  const h=suitHex(i,color);updateSuitColors($('#itSvg'),h.jc,h.tc);
+  $('#itSw').innerHTML=`<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" style="fill:${h.jc}"/>${i.pat!=='solid'&&i.pat!=='velvet'?`<rect width="40" height="40" fill="url(#p-${i.pat}${lum(h.jc)>150?'-d':''})" transform="scale(1.6)"/>`:''}${i.pat==='velvet'?'<rect width="40" height="40" fill="url(#p-sheen)"/>':''}</svg>`;
+  $('#itSwl').textContent=FAB[color][0]+' · '+({solid:'гладкая',pin:'полоска',herr:'ёлочка',check:'клетка',velvet:'бархат'})[i.pat];
+}
+$('#iSws').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;cur.color=b.dataset.c;st.chosen[cur.id]=cur.color;renderItem();renderGrid()});
+$('#iSizes').addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(!b||b.disabled)return;cur.size=+b.dataset.z;renderItem()});
+$('#iDay').addEventListener('change',e=>{if(e.target.value&&e.target.value>=TODAY){cur.date=e.target.value;st.event=cur.date;persist();renderItem()}});
+$('#iDstat').addEventListener('click',e=>{const b=e.target.closest('#takeNf');if(b&&b.dataset.d){cur.date=b.dataset.d;st.event=cur.date;$('#iDay').value=cur.date;persist();renderItem()}});
+function curLine(){const rent=st.mode==='rent';return {id:cur.id,color:cur.color,size:cur.size,mode:st.mode,date:rent?cur.date:null,qty:1}}
+function guardLine(l){if(l.mode==='rent'&&booked(l.id,l.size,l.date)){toast(`На ${dayRu(l.date)} размер ${l.size} занят. Выберите другой день.`,true);return false}return true}
+$('#iAdd').addEventListener('click',()=>{const l=curLine();if(!guardLine(l))return;addLine(l);toast('Добавлено в заявку')});
+$('#iBuy').addEventListener('click',()=>{const l=curLine();if(!guardLine(l))return;addLine(l);closeOv('item');makeTicket()});
+const step=d=>openItem(SUITS[(SUITS.indexOf(cur.item)+d+SUITS.length)%SUITS.length].id,d);
+$('#iPrev').addEventListener('click',()=>step(-1));$('#iNext').addEventListener('click',()=>step(1));
+swipe($('#item .sheet'),{l:()=>step(1),r:()=>step(-1)});
+
+/* ============================ ЗАЯВКА ============================ */
+const lineKey=l=>[l.id,l.color,l.size,l.mode,l.date||'',l.look?JSON.stringify(l.look):''].join('|');
+function addLine(l){const k=lineKey(l),x=st.cart.find(y=>lineKey(y)===k);x?x.qty++:st.cart.push(l);persist();renderCart();badges()}
+const linePrice=l=>{const i=byId(l.id);return (l.mode==='rent'?i.rent:i.buy)*l.qty};
+const total=ls=>ls.reduce((s,l)=>s+linePrice(l),0);
+function renderCart(){
+  const body=$('#cartBody'),foot=$('#cartFoot');
+  if(!st.cart.length){body.innerHTML='<div class="empty-cart">Заявка пуста.<br>Выберите костюм в каталоге.</div>';foot.style.display='none';return}
+  foot.style.display='';
+  body.innerHTML=st.cart.map((l,k)=>{const i=byId(l.id);return `<div class="cl"><div class="th">${thumb(i,l.color)}</div><div><div class="nm">${i.name}</div>
+   <div class="meta"><span class="dot" style="background:${FAB[l.color][1]}"></span>${FAB[l.color][0]}<span>размер ${l.size}</span><span>${l.mode==='rent'?'прокат на '+dayRu(l.date):'покупка'}</span></div>
+   ${l.look?`<div class="meta">${SHIRT[l.look.shirt][0]} рубашка · ${l.look.tie[0]==='none'?'без галстука':(l.look.tie[0]==='bow'?'бабочка':'галстук')+' '+TIE[l.look.tie[1]]?.[0].toLowerCase()} · обувь ${SHOE[l.look.shoes][0].toLowerCase()}</div>`:''}
+   <div class="rw"><div class="qty"><button type="button" data-q="-1" data-k="${k}" aria-label="Меньше">−</button><span>${l.qty}</span><button type="button" data-q="1" data-k="${k}" aria-label="Больше">+</button></div><b>${money(linePrice(l))}</b></div>
+   <button class="rm" type="button" data-rm="${k}">Удалить</button></div></div>`}).join('');
+  $('#cartTotal').textContent=money(total(st.cart));
+}
+$('#cartBody').addEventListener('click',e=>{const q=e.target.closest('[data-q]'),r=e.target.closest('[data-rm]');
+  if(q){const l=st.cart[+q.dataset.k];l.qty+=+q.dataset.q;if(l.qty<1)st.cart.splice(+q.dataset.k,1)}else if(r)st.cart.splice(+r.dataset.rm,1);else return;
+  persist();renderCart();badges()});
+$('#clearBtn').addEventListener('click',()=>{if(!st.cart.length)return;st.cart=[];persist();renderCart();badges()});
+$('#cartBtn').addEventListener('click',()=>{renderCart();openOv('cart')});
+function buildMsg(){
+  const name=($('#cName').value||'').trim();
+  const rows=st.cart.map((l,n)=>{const i=byId(l.id);let t=`${n+1}. ${i.name}, ${FAB[l.color][0].toLowerCase()}, размер ${l.size}, ${l.mode==='rent'?'прокат на '+dayRu(l.date):'покупка'}${l.qty>1?', '+l.qty+' шт.':''}: ${money(linePrice(l))}`;
+    if(l.look)t+=`\n   рубашка: ${SHIRT[l.look.shirt][0].toLowerCase()}; ${l.look.tie[0]==='none'?'без галстука':(l.look.tie[0]==='bow'?'бабочка':'галстук')+': '+TIE[l.look.tie[1]][0].toLowerCase()}; обувь: ${SHOE[l.look.shoes][0].toLowerCase()}`;return t});
+  const r=calc(st.m);
+  return ['Здравствуйте! Заявка в Taev Luxe:',...rows,`Итого: ${money(total(st.cart))}`,`Мерки: рост ${st.m.h}, грудь ${st.m.c}, талия ${st.m.w} (пиджак ${r.j}, брюки ${r.t})`,`Имя: ${name||'____'}`].join('\n');
+}
+function makeTicket(){
+  if(!st.cart.length){toast('Заявка пуста',true);return}
+  const msg=buildMsg();
+  $('#tCode').textContent='№ TL-'+hash(msg+Date.now()).toString(36).slice(0,5).toUpperCase();
+  $('#tText').textContent=msg;$('#tTot').textContent=money(total(st.cart));
+  const wa=!/x/i.test(WA);$('#tWa').hidden=!wa;if(wa)$('#tWa').href=`https://wa.me/${WA}?text=${encodeURIComponent(msg)}`;
+  const tg=$('#tg');tg.style.animation='none';void tg.offsetWidth;tg.style.animation='';
+  closeOv('cart');openOv('ticket');
+}
+$('#mkBtn').addEventListener('click',makeTicket);
+$('#tCopy').addEventListener('click',async()=>{const t=$('#tText').textContent;
+  try{await navigator.clipboard.writeText(t);toast('Скопировано. Отправьте в WhatsApp магазина')}catch{const r=document.createRange();r.selectNodeContents($('#tText'));const s=getSelection();s.removeAllRanges();s.addRange(r);toast('Текст выделен, скопируйте его')}});
+
+/* ============================ ПРИМЕРОЧНАЯ ============================ */
+function buildHangers(){
+  const hook='<svg class="hk" viewBox="0 0 34 30" aria-hidden="true"><g fill="none" stroke="#d9c48e" stroke-width="2.4" stroke-linecap="round"><path d="M17 26 L17 14 C17 6 25 5 25 10 C25 14 19 14 17 17"/></g></svg>';
+  $('#hangers').innerHTML=FEATURED.map((id,k)=>{const i=byId(id);return `<button type="button" class="hang" data-open="${id}" style="--d:${(-k*1.1).toFixed(1)}s" aria-label="${i.name}"><span class="sw2">${hook}<span class="gm">${thumb(i)}</span><span class="lb"><small>${i.tags[0]}</small>${i.name}</span></span></button>`}).join('');
+}
+$('#hangers').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openItem(+b.dataset.open)});
+const openFit=()=>{buildHangers();openOv('fit')};
+['#navFit','#heroFit'].forEach(s=>$(s).addEventListener('click',openFit));
+$('#menuFit').addEventListener('click',()=>{closeOv('menu');openFit()});
+$('#burger').addEventListener('click',()=>openOv('menu'));
+
+/* ============================ КОНСТРУКТОР ОБРАЗА ============================ */
+let lk={look:0,i:SUITS[4],c:'ivory',shirt:'white',tie:['bow','black'],shoes:'brown'};
+function setLook(n,anim){const L=LOOKS[(n+LOOKS.length)%LOOKS.length];lk={look:(n+LOOKS.length)%LOOKS.length,i:byId(L.suit),c:L.color,shirt:L.shirt,tie:[...L.tie],shoes:L.shoes};renderLook(anim!==false)}
+function renderLook(anim){
+  const ms=mySize(),i=lk.i,p=price(i),ok=i.stock[ms]>0;
+  $('#lkMan').innerHTML=figure(lk);
+  $('#lkTabs').innerHTML=LOOKS.map((l,n)=>`<button type="button" data-look="${n}" aria-pressed="${n===lk.look}">${l.name}</button>`).join('');
+  $('#lkNote').textContent=LOOKS[lk.look].note+'. Листайте манекен свайпом.';
+  const sw=(obj,cur,attr)=>Object.entries(obj).map(([k,v])=>`<button type="button" class="sw" role="radio" aria-checked="${k===cur}" aria-label="${v[0]}" ${attr}="${k}" style="background:${v[1]}"></button>`).join('');
+  $('#lkRows').innerHTML=`
+   <div class="lrow"><span class="lbl eyebrow">Костюм</span><div class="lopts"><div class="stepper"><button class="arr" type="button" data-step="-1" aria-label="Предыдущий">‹</button><button class="nmb" type="button" data-open="${i.id}">${i.name}</button><button class="arr" type="button" data-step="1" aria-label="Следующий">›</button></div>
+     <div class="sws" role="radiogroup" aria-label="Ткань">${i.colors.map(c=>`<button type="button" class="sw" role="radio" aria-checked="${c===lk.c}" aria-label="${FAB[c][0]}" data-lc="${c}" style="background:${FAB[c][1]}"></button>`).join('')}</div></div></div>
+   <div class="lrow"><span class="lbl eyebrow">Рубашка</span><div class="sws" role="radiogroup" aria-label="Рубашка">${sw(SHIRT,lk.shirt,'data-sh')}</div></div>
+   <div class="lrow"><span class="lbl eyebrow">Шея</span><div class="lopts"><div class="seg lt" role="group" aria-label="Галстук"><button type="button" data-tt="tie" aria-pressed="${lk.tie[0]==='tie'}">Галстук</button><button type="button" data-tt="bow" aria-pressed="${lk.tie[0]==='bow'}">Бабочка</button><button type="button" data-tt="none" aria-pressed="${lk.tie[0]==='none'}">Без</button></div>
+     ${lk.tie[0]!=='none'?`<div class="sws" role="radiogroup" aria-label="Цвет">${sw(TIE,lk.tie[1],'data-tc')}</div>`:''}</div></div>
+   <div class="lrow"><span class="lbl eyebrow">Обувь</span><div class="sws" role="radiogroup" aria-label="Обувь">${sw(SHOE,lk.shoes,'data-so')}</div></div>`;
+  $('#lkSumL').textContent=(st.mode==='rent'?'Прокат за сутки':'Покупка')+' · размер '+ms;
+  $('#lkTotal').textContent=money(p);
+  $('#lkAdd').disabled=!ok;$('#lkBuy').disabled=!ok;
+  $('#lkWarn').textContent=ok?'Цена образа равна цене костюма. Рубашку, галстук и обувь подберём в магазине.':`Костюма «${i.name}» нет в вашем размере (${ms}). Выберите другой стрелками.`;
+}
+function syncBuilderSize(){renderLook()}
+$('#lkTabs').addEventListener('click',e=>{const b=e.target.closest('[data-look]');if(b)setLook(+b.dataset.look)});
+$('#lkRows').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.step){const k=(SUITS.indexOf(lk.i)+ +t.dataset.step+SUITS.length)%SUITS.length;lk.i=SUITS[k];lk.c=lk.i.colors[0]}
+  else if(t.dataset.lc)lk.c=t.dataset.lc;else if(t.dataset.sh)lk.shirt=t.dataset.sh;
+  else if(t.dataset.tt){lk.tie=[t.dataset.tt,lk.tie[1]]}else if(t.dataset.tc)lk.tie=[lk.tie[0],t.dataset.tc];
+  else if(t.dataset.so)lk.shoes=t.dataset.so;else if(t.dataset.open){st.chosen[lk.i.id]=lk.c;openItem(lk.i.id);return}else return;
+  renderLook()});
+const lkLine=()=>({id:lk.i.id,color:lk.c,size:mySize(),mode:st.mode,date:st.mode==='rent'?st.event:null,qty:1,look:{shirt:lk.shirt,tie:[...lk.tie],shoes:lk.shoes}});
+function lkGuard(){const l=lkLine();if(!guardLine(l))return null;return l}
+$('#lkAdd').addEventListener('click',()=>{const l=lkGuard();if(l){addLine(l);toast('Образ добавлен в заявку')}});
+$('#lkBuy').addEventListener('click',()=>{const l=lkGuard();if(l){addLine(l);makeTicket()}});
+swipe($('#lkMan'),{l:()=>setLook(lk.look+1),r:()=>setLook(lk.look-1)});
+
+/* ============================ ПРОЧЕЕ ============================ */
+function shopStatus(){
+  const p=new Intl.DateTimeFormat('ru-RU',{timeZone:'Asia/Bishkek',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date());
+  const h=+p.find(x=>x.type==='hour').value%24,m=+p.find(x=>x.type==='minute').value,t=h*60+m;
+  return t>=540&&t<1200?{on:true,txt:'Сейчас открыто, до 20:00'}:{on:false,txt:t<540?'Откроемся в 09:00':'Закрыто, откроемся завтра в 09:00'};
+}
+const ss=shopStatus();$('#status').textContent=ss.txt;$('#dotlive').classList.toggle('off',!ss.on);
+$('#mq').innerHTML=Array(2).fill(['Свадьба','Выпускной','Никах','Деловая встреча','Юбилей','Фотосессия','Вечер','Первое свидание'].map(t=>`<span>${t}</span>`).join('')).join('');
+$('#mq').innerHTML=$('#mq').innerHTML+$('#mq').innerHTML;
+
+/* ============================ ТКАНЬ (WebGL) ============================ */
+function initCloth(){
+  const cv=$('#cloth');const gl=cv.getContext('webgl',{antialias:false,alpha:false,powerPreference:'low-power'});
+  if(!gl){cv.style.background='repeating-linear-gradient(90deg,#0b0d14 0 14px,#1a1d28 14px 15px)';return}
+  const vs='attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+  const fs=`#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform vec2 R;uniform float T;uniform vec2 M;uniform float S;
+float hgt(vec2 p){float t=T;
+ float a=sin(p.x*1.1+t*.35+sin(p.y*.8-t*.22)*1.7);
+ float b=sin(p.y*1.3-p.x*.6-t*.28+sin(p.x*.7+t*.18)*1.4);
+ float c=sin((p.x+p.y)*2.3+t*.45)*.35;
+ return a*.5+b*.35+c*.25;}
+void main(){
+ vec2 uv=gl_FragCoord.xy/R;
+ vec2 p=(gl_FragCoord.xy-.5*R)/R.y*3.2;p.y+=S*.9;
+ float e=.02;float h=hgt(p);
+ vec2 g=vec2(hgt(p+vec2(e,0.))-h,hgt(p+vec2(0.,e))-h)/e;
+ vec3 n=normalize(vec3(-g*.24,1.));
+ vec2 q=p+g*.07+vec2(h*.06,0.);
+ float d=abs(fract(q.x*9.)-.5);
+ float line=smoothstep(.455,.5,d);
+ float tw=.5+.5*sin((q.x+q.y)*520.);
+ vec3 base=vec3(.05,.06,.095)*(.82+.22*tw);
+ vec3 col=mix(base,vec3(.58,.5,.36)*.62,line*.85);
+ vec2 m=(M-.5*R)/R.y*3.2;
+ vec3 L=normalize(vec3(m-p,.85));
+ float dif=max(dot(n,L),0.);
+ float att=1./(1.+dot(m-p,m-p)*.16);
+ vec3 H=normalize(L+vec3(0.,0.,1.));
+ float sp=pow(max(dot(n,H),0.),36.);
+ col*=.30+1.9*dif*att+.30*n.z;
+ col+=vec3(.95,.78,.45)*sp*att*.30;
+ col*=1.-.5*smoothstep(.45,1.25,length(uv-.5)*1.35);
+ gl_FragColor=vec4(col,1.);}`;
+  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o};
+  const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pr);
+  if(!gl.getProgramParameter(pr,gl.LINK_STATUS)){cv.style.background='#0b0d14';return}
+  gl.useProgram(pr);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  const loc=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+  const uR=gl.getUniformLocation(pr,'R'),uT=gl.getUniformLocation(pr,'T'),uM=gl.getUniformLocation(pr,'M'),uS=gl.getUniformLocation(pr,'S');
+  let W=0,H=0;const mouse={x:.7,y:.55,tx:.7,ty:.55};let vis=true,t0=performance.now();
+  function size(){const sc=Math.min(devicePixelRatio||1,1.5)*(innerWidth<700?.7:.6);const w=Math.max(2,Math.round(cv.clientWidth*sc)),h=Math.max(2,Math.round(cv.clientHeight*sc));if(w!==W||h!==H){W=cv.width=w;H=cv.height=h;gl.viewport(0,0,W,H)}}
+  function draw(now){size();const sy=Math.min(1,scrollY/Math.max(1,innerHeight));
+    mouse.x+=(mouse.tx-mouse.x)*.08;mouse.y+=(mouse.ty-mouse.y)*.08;
+    gl.uniform2f(uR,W,H);gl.uniform1f(uT,reduced?4:(now-t0)/1000);gl.uniform2f(uM,mouse.x*W,(1-mouse.y)*H);gl.uniform1f(uS,sy);gl.drawArrays(gl.TRIANGLES,0,3)}
+  function loop(now){if(vis&&!document.hidden)draw(now);requestAnimationFrame(loop)}
+  addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect();mouse.tx=(e.clientX-r.left)/r.width;mouse.ty=(e.clientY-r.top)/r.height;if(reduced)draw(performance.now())},{passive:true});
+  new IntersectionObserver(([en])=>{vis=en.isIntersecting},{threshold:0}).observe(cv);
+  addEventListener('resize',()=>{if(reduced)draw(performance.now())});
+  if(reduced)draw(performance.now());else requestAnimationFrame(loop);
+}
+
+/* ============================ СТАРТ ============================ */
+renderStyleSeg();
+$$('#modeSeg button,#iMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===st.mode));
+$$('#prefSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===st.m.pref));
+setMeasure({},true);setLook(0,false);renderCart();badges();
+try{initCloth()}catch(err){console.warn('Ткань недоступна',err)}
+})();
+</script>
+</body>
+</html>

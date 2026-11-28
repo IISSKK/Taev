@@ -1,0 +1,367 @@
+/* Taev Luxe · 3D-образ на three.js (r147).
+   Безголовый манекен с латунными деталями, костюм из объёмных оболочек со складками,
+   шёлковый галстук, оксфорды со шнурками, лакированный подиум.
+   API: Outfit3D.story(canvas) для скролл-истории и Outfit3D.viewer(canvas) для конструктора. */
+(function(){
+'use strict';
+const T=window.THREE;
+function glOK(){try{const c=document.createElement('canvas');return !!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){return false}}
+if(!T||!glOK()){window.Outfit3D={ok:false};return}
+
+const lum=h=>{const n=parseInt(h.slice(1),16);return .299*(n>>16)+.587*((n>>8)&255)+.114*(n&255)};
+const lerp=(a,b,t)=>a+(b-a)*t, cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), sm=t=>{t=cl(t);return t*t*(3-2*t)};
+const V2=(x,y)=>new T.Vector2(x,y), V3=(x,y,z)=>new T.Vector3(x,y,z);
+const gauss=(x,m,s)=>{const d=(x-m)/s;return Math.exp(-d*d)};
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ZS=.62;                                   /* овальное сечение торса */
+const DPR=Math.min(devicePixelRatio||1,1.5);
+
+/* ---------- профиль торса ---------- */
+const TORSO=[V2(.158,.895),V2(.168,.96),V2(.152,1.05),V2(.149,1.1),V2(.168,1.21),V2(.184,1.31),V2(.19,1.4),V2(.18,1.465),V2(.13,1.5),V2(.072,1.517)];
+const torsoPts=new T.SplineCurve(TORSO).getPoints(64);
+function rAt(y){for(let i=0;i<torsoPts.length-1;i++){const a=torsoPts[i],b=torsoPts[i+1];if((y-a.y)*(y-b.y)<=0)return lerp(a.x,b.x,(y-a.y)/((b.y-a.y)||1))}return .1}
+const shell=(f,from=0,extraBottom=null)=>{const p=torsoPts.slice(from).map(v=>V2(v.x*f,v.y));if(extraBottom)p.unshift(extraBottom);return p};
+const front=(y,f)=>rAt(y)*f*ZS;
+
+/* ---------- складки: смещение вершин ---------- */
+/* оболочка вращения: радиальное смещение d(θ, y) в локальных координатах (до масштаба по z) */
+function wrinkleLathe(geo,fn){
+  const p=geo.attributes.position;
+  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),r=Math.hypot(x,z);if(r<1e-4)continue;
+    const th=Math.atan2(x,z),d=fn(th,y,r),k=(r+d)/r;p.setX(i,x*k);p.setZ(i,z*k)}
+  p.needsUpdate=true;geo.computeVertexNormals();return geo;
+}
+/* трубка: смещение по нормали, u вдоль рукава 0..1, a угол вокруг */
+function wrinkleTube(geo,tubular,radial,fn){
+  const p=geo.attributes.position,n=geo.attributes.normal;
+  for(let i=0;i<p.count;i++){const u=Math.floor(i/(radial+1))/tubular,a=(i%(radial+1))/radial*Math.PI*2,d=fn(u,a);
+    p.setXYZ(i,p.getX(i)+n.getX(i)*d,p.getY(i)+n.getY(i)*d,p.getZ(i)+n.getZ(i)*d)}
+  p.needsUpdate=true;geo.computeVertexNormals();return geo;
+}
+
+/* ---------- текстуры ---------- */
+const texCache={};
+function canvasTex(key,w,draw,srgb=true){
+  if(texCache[key])return texCache[key];
+  const c=document.createElement('canvas');c.width=c.height=w;const x=c.getContext('2d');draw(x,w);
+  const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;if(srgb)t.encoding=T.sRGBEncoding;
+  return texCache[key]=t;
+}
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+function grain(x,w,amp){const d=x.getImageData(0,0,w,w),a=d.data;for(let i=0;i<a.length;i+=4){const n=(rnd()-.5)*amp;a[i]+=n;a[i+1]+=n;a[i+2]+=n}x.putImageData(d,0,0)}
+function fabricTex(pat,hex){
+  return canvasTex('f'+pat+hex,256,(x,w)=>{
+    x.fillStyle=hex;x.fillRect(0,0,w,w);grain(x,w,9);
+    const light=lum(hex)>150,line=light?'rgba(30,24,12,.30)':'rgba(240,232,214,.30)';
+    x.fillStyle=line;x.strokeStyle=line;
+    if(pat==='pin')for(let i=0;i<w;i+=32)x.fillRect(i,0,2,w);
+    if(pat==='herr'){x.lineWidth=2;for(let yy=0;yy<w;yy+=16)for(let xx=0;xx<w;xx+=16){x.beginPath();x.moveTo(xx,yy+16);x.lineTo(xx+8,yy);x.lineTo(xx+16,yy+16);x.stroke()}}
+    if(pat==='check'){for(let i=0;i<w;i+=64){x.fillRect(i,0,2,w);x.fillRect(0,i,w,2)}x.globalAlpha=.3;for(let i=32;i<w;i+=64){x.fillRect(i-5,0,10,w);x.fillRect(0,i-5,w,10)}x.globalAlpha=1}
+  });
+}
+const weave=()=>canvasTex('weave',128,(x,w)=>{x.fillStyle='#808080';x.fillRect(0,0,w,w);x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=1;for(let i=-w;i<w*2;i+=4){x.beginPath();x.moveTo(i,0);x.lineTo(i+w,w);x.stroke()}grain(x,w,40)},false);
+function tieTex(hex){
+  return canvasTex('t'+hex,128,(x,w)=>{
+    x.fillStyle=hex;x.fillRect(0,0,w,w);
+    const c=new T.Color(hex),hi=c.clone().lerp(new T.Color(lum(hex)>150?'#3a2a12':'#c9a45c'),.32);
+    x.save();x.translate(w/2,w/2);x.rotate(-Math.PI/4);x.fillStyle='#'+hi.getHexString();
+    for(let i=-w;i<w;i+=32)x.fillRect(i,-w,4,w*2);x.restore();grain(x,w,8);
+  });
+}
+
+/* ---------- материалы (кэш по ключу, чтобы смена образа не пересоздавала шейдеры) ---------- */
+const matCache={};const mk=(k,f)=>matCache[k]||(matCache[k]=f());
+function fabricMat(hex,pat,{velvet=false,rot=false,rep=[4,3]}={}){
+  return mk(['fab',hex,pat,velvet,rot,rep].join('|'),()=>{
+    let map=null;
+    if(pat&&pat!=='solid'&&pat!=='velvet'){map=fabricTex(pat,hex).clone();map.needsUpdate=true;map.repeat.set(rep[0],rep[1]);if(rot){map.center.set(.5,.5);map.rotation=Math.PI/2}}
+    const b=weave().clone();b.needsUpdate=true;b.repeat.set(rep[0]*6,rep[1]*6);
+    const c=new T.Color(hex);if(lum(hex)>180)c.multiplyScalar(.9);
+    return new T.MeshPhysicalMaterial({color:map?0xffffff:c,map,bumpMap:b,bumpScale:.0016,roughness:velvet?.95:.84,metalness:0,
+      sheen:velvet?1:.55,sheenRoughness:velvet?.35:.7,sheenColor:c.clone().lerp(new T.Color('#ffffff'),velvet?.5:.22),side:T.DoubleSide,envMapIntensity:.6});
+  });
+}
+const brassMat=()=>mk('brass',()=>new T.MeshPhysicalMaterial({color:0xb8914f,metalness:1,roughness:.26,clearcoat:.4,envMapIntensity:1.5}));
+const boneMat=()=>mk('bone',()=>new T.MeshPhysicalMaterial({color:0xe2dacb,roughness:.5,clearcoat:.25,clearcoatRoughness:.5,envMapIntensity:.8}));
+const leatherMat=hex=>mk('lea'+hex,()=>new T.MeshStandardMaterial({color:new T.Color(hex),roughness:.42,metalness:0,envMapIntensity:.28}));
+const soleMat=()=>mk('sole',()=>new T.MeshStandardMaterial({color:0x1a120c,roughness:.6}));
+const silkMat=hex=>mk('silk'+hex,()=>{const m=tieTex(hex).clone();m.needsUpdate=true;m.repeat.set(16,16);return new T.MeshPhysicalMaterial({map:m,roughness:.4,clearcoat:.35,clearcoatRoughness:.35,sheen:.3,sheenRoughness:.5,sheenColor:new T.Color(hex).lerp(new T.Color('#ffffff'),.3),envMapIntensity:1})});
+const satinMat=()=>mk('satin',()=>new T.MeshPhysicalMaterial({color:0x0b0b0d,roughness:.2,clearcoat:.8,clearcoatRoughness:.15,sheen:.6,sheenColor:new T.Color('#888888'),envMapIntensity:1.1}));
+const shirtMat=hex=>mk('sh'+hex,()=>{const b=weave().clone();b.needsUpdate=true;b.repeat.set(30,20);return new T.MeshPhysicalMaterial({color:new T.Color(hex).multiplyScalar(lum(hex)>180?.93:1),bumpMap:b,bumpScale:.0008,roughness:.68,sheen:.4,sheenColor:new T.Color('#ffffff'),side:T.DoubleSide,envMapIntensity:.6})});
+const btnMat=()=>mk('btn',()=>new T.MeshPhysicalMaterial({color:0x15110d,roughness:.3,clearcoat:.6}));
+
+/* ---------- базовые детали ---------- */
+function armCurve(s){return new T.CatmullRomCurve3([V3(s*.17,1.445,0),V3(s*.235,1.365,-.005),V3(s*.262,1.16,.012),V3(s*.272,.93,.05)])}
+function mesh(g,m){const o=new T.Mesh(g,m);o.castShadow=o.receiveShadow=true;return o}
+function lathe(points,mat,{phiStart=0,phiLen=Math.PI*2,seg=96,wr=null,zs=ZS}={}){const g=new T.LatheGeometry(points,seg,phiStart,phiLen);if(wr)wrinkleLathe(g,wr);const m=mesh(g,mat);m.scale.z=zs;return m}
+function tube(curve,r,mat,wr=null){const TU=72,RA=24,g=new T.TubeGeometry(curve,TU,r,RA,false);if(wr)wrinkleTube(g,TU,RA,wr);return mesh(g,mat)}
+function capAt(curve,r,mat,h=.016){const m=mesh(new T.CylinderGeometry(r,r,h,32),mat);m.position.copy(curve.getPoint(1));m.quaternion.setFromUnitVectors(V3(0,1,0),curve.getTangent(1));return m}
+/* деталь на поверхности пиджака: угол a от центра спереди, высота y */
+function onSurface(obj,a,y,f,lift=.002){const r=rAt(y)*f;obj.position.set(r*Math.sin(a),y,r*Math.cos(a)*ZS+lift*Math.cos(a));obj.rotation.y=Math.atan2(Math.sin(a),Math.cos(a)*ZS);return obj}
+const JF=1.13;                                   /* запас пиджака над рубашкой */
+const vGap=(y,gap)=>gap/2*sm((y-1.05)/(1.36-1.05));      /* V-вырез: закрыт ниже пуговицы */
+/* оболочка пиджака: полный круг, но спереди раскрывается V-вырезом, который сходится на пуговице */
+function vLathe(points,mat,gap,wr){
+  const seg=128,g=new T.LatheGeometry(points,seg,0,Math.PI*2),p=g.attributes.position,n=points.length;
+  for(let i=0;i<p.count;i++){const phi=Math.floor(i/n)/seg*Math.PI*2,x=p.getX(i),y=p.getY(i),z=p.getZ(i),r=Math.hypot(x,z);
+    const gy=vGap(y,gap),th=gy+phi*(1-gy/Math.PI),d=wr?wr(th>Math.PI?th-2*Math.PI:th,y):0;
+    p.setX(i,(r+d)*Math.sin(th));p.setZ(i,(r+d)*Math.cos(th))}
+  p.needsUpdate=true;g.computeVertexNormals();const m=mesh(g,mat);m.scale.z=ZS;return m;
+}
+/* кладёт плоскую деталь на поверхность: x деформируется по дуге, z становится отступом от ткани */
+function wrapOn(geo,{a0=0,y0,f=JF,lift=.002,side=1,edge=null,sy=1,bulge=null}){
+  const p=geo.attributes.position;
+  for(let i=0;i<p.count;i++){const lx=p.getX(i),ly=p.getY(i),lz=p.getZ(i),y=y0+ly*sy,r=rAt(y)*f;
+    const base=edge?edge(y):a0,th=side*(base+lx/r),rr=r+lift+lz+(bulge?bulge(lx,ly):0);
+    p.setXYZ(i,rr*Math.sin(th),y,rr*Math.cos(th)*ZS)}
+  if(side<0)flipWinding(geo);
+  p.needsUpdate=true;geo.computeVertexNormals();return geo;
+}
+/* зеркальная деталь: разворачиваем треугольники, иначе нормали смотрят внутрь и деталь темнеет */
+function flipWinding(geo){
+  if(geo.index){const ix=geo.index.array;for(let i=0;i<ix.length;i+=3){const t=ix[i+1];ix[i+1]=ix[i+2];ix[i+2]=t}geo.index.needsUpdate=true;return}
+  for(const name of Object.keys(geo.attributes)){const at=geo.attributes[name],n=at.itemSize,a=at.array;
+    for(let i=0;i<at.count;i+=3)for(let k=0;k<n;k++){const t=a[(i+1)*n+k];a[(i+1)*n+k]=a[(i+2)*n+k];a[(i+2)*n+k]=t}at.needsUpdate=true}
+}
+function bendToBody(geo,topY,f,extra){const p=geo.attributes.position;for(let i=0;i<p.count;i++){const y=topY+p.getY(i);p.setZ(i,p.getZ(i)+front(y,f)+extra)}p.needsUpdate=true;geo.computeVertexNormals()}
+
+function tieMesh(hex){
+  const s=new T.Shape([V2(-.024,0),V2(.024,0),V2(.017,-.052),V2(.043,-.42),V2(0,-.468),V2(-.043,-.42),V2(-.017,-.052)]);
+  const g=new T.ExtrudeGeometry(s,{depth:.003,bevelEnabled:true,bevelThickness:.003,bevelSize:.004,bevelSegments:4,curveSegments:8,steps:1});
+  /* узел объёмнее и лёгкая волна шёлка */
+  const p=g.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i);if(y>-.055)p.setZ(i,p.getZ(i)*1.9+.004);p.setX(i,p.getX(i)+Math.sin(y*14)*.0025)}
+  bendToBody(g,1.505,1.035,.004);
+  const m=mesh(g,silkMat(hex));m.position.y=1.505;
+  const dimple=mesh(new T.SphereGeometry(.006,12,8),silkMat(hex));dimple.position.set(0,1.448,front(1.448,1.035)+.016);
+  const grp=new T.Group();grp.add(m,dimple);return grp;
+}
+function bowMesh(hex){
+  const grp=new T.Group(),mat=silkMat(hex);
+  const wing=new T.Shape();wing.moveTo(0,0);wing.quadraticCurveTo(.035,.034,.072,.026);wing.quadraticCurveTo(.06,0,.075,-.026);wing.quadraticCurveTo(.035,-.034,0,0);
+  const opt={depth:.012,bevelEnabled:true,bevelThickness:.007,bevelSize:.006,bevelSegments:5,curveSegments:16};
+  const r=mesh(new T.ExtrudeGeometry(wing,opt),mat),l=r.clone();l.scale.x=-1;
+  const k=mesh(new T.CapsuleGeometry(.011,.012,6,12),mat);k.position.z=.012;
+  grp.add(r,l,k);grp.position.set(0,1.497,front(1.497,1.035)+.012);return grp;
+}
+function lapel(side,mat,gap){
+  const s=new T.Shape();s.moveTo(0,0);s.lineTo(.01,0);s.quadraticCurveTo(.05,.16,.075,.27);s.lineTo(.052,.3);s.lineTo(.06,.33);s.quadraticCurveTo(.042,.36,.024,.375);s.lineTo(0,.375);s.lineTo(0,0);
+  const g=new T.ExtrudeGeometry(s,{depth:.003,bevelEnabled:true,bevelThickness:.003,bevelSize:.003,bevelSegments:4,curveSegments:14,steps:1});
+  wrapOn(g,{y0:1.05,side,edge:y=>vGap(y,gap)-.006,lift:.003,bulge:(lx,ly)=>Math.sin(cl(ly/.375)*Math.PI)*.008*(1-lx/.08)});
+  return mesh(g,mat);
+}
+function lapelOld(side,mat,gap){
+  const s=new T.Shape();s.moveTo(0,0);s.lineTo(.012,0);s.quadraticCurveTo(.05,.14,.074,.26);s.lineTo(.05,.29);s.lineTo(.058,.32);s.quadraticCurveTo(.04,.355,.022,.37);s.lineTo(0,.37);s.lineTo(0,0);
+  const g=new T.ExtrudeGeometry(s,{depth:.005,bevelEnabled:true,bevelThickness:.004,bevelSize:.003,bevelSegments:4,curveSegments:12});
+  /* лацкан плавно перекатывается: выпуклость в середине */
+  const p=g.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i),x=p.getX(i);p.setZ(i,p.getZ(i)+Math.sin(cl(y/.37)*Math.PI)*.012*(1-x/.08))}g.computeVertexNormals();
+  const m=mesh(g,mat);
+  const a=gap/2,y0=1.1,r=rAt(1.3)*1.095;
+  const grp=new T.Group();grp.position.set(side*r*Math.sin(a),y0,r*Math.cos(a)*ZS);
+  grp.rotation.y=Math.atan2(side*Math.sin(a),Math.cos(a)*ZS);grp.rotation.x=-.05;
+  if(side<0)m.scale.x=-1;grp.add(m);return grp;
+}
+function flapGeo(w,h){const s=new T.Shape();s.moveTo(-w/2,0);s.lineTo(w/2,0);s.lineTo(w/2,-h+.006);s.quadraticCurveTo(w/2,-h,w/2-.006,-h);s.lineTo(-w/2+.006,-h);s.quadraticCurveTo(-w/2,-h,-w/2,-h+.006);s.lineTo(-w/2,0);
+  return new T.ExtrudeGeometry(s,{depth:.002,bevelEnabled:true,bevelThickness:.002,bevelSize:.002,bevelSegments:2,curveSegments:6})}
+function flap(w,h,mat){const s=new T.Shape();s.moveTo(-w/2,0);s.lineTo(w/2,0);s.lineTo(w/2,-h+.006);s.quadraticCurveTo(w/2,-h,w/2-.006,-h);s.lineTo(-w/2+.006,-h);s.quadraticCurveTo(-w/2,-h,-w/2,-h+.006);s.lineTo(-w/2,0);
+  return mesh(new T.ExtrudeGeometry(s,{depth:.003,bevelEnabled:true,bevelThickness:.002,bevelSize:.002,bevelSegments:2,curveSegments:6}),mat)}
+function oxford(side,hex){
+  const grp=new T.Group(),lea=leatherMat(hex);
+  /* верх: вытянутая сфера, сплющенная снизу и сужающаяся к носку */
+  const g=new T.SphereGeometry(1,56,28),p=g.attributes.position;
+  for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+    if(y<0)y*=.22;
+    const toe=cl((z+.2)/1.2);x*=1-.28*toe*toe;y*=1-.35*toe;          /* узкий низкий носок */
+    if(z<-.6)y*=1+(-.6-z)*.6;                                       /* пятка выше */
+    p.setXYZ(i,x,y,z)}
+  g.computeVertexNormals();
+  const up=mesh(g,lea);up.scale.set(.05,.052,.142);up.position.set(0,.03,.045);
+  const sole=mesh(new T.CylinderGeometry(1,1,1,48),soleMat());sole.scale.set(.054,.011,.148);sole.position.set(0,.006,.045);
+  const heel=mesh(new T.BoxGeometry(.074,.024,.05),soleMat());heel.position.set(0,.012,-.06);
+  grp.add(up,sole,heel);
+  /* шнуровка */
+  const lace=mk('lace',()=>new T.MeshStandardMaterial({color:0x2a1d14,roughness:.8}));
+  for(let i=0;i<4;i++){const l=mesh(new T.CylinderGeometry(.0018,.0018,.04,8),lace);l.rotation.z=Math.PI/2;l.position.set(0,.066-i*.004,.02+i*.014);grp.add(l)}
+  const tc=mesh(new T.TorusGeometry(.036,.0012,6,40,Math.PI),mk('seam'+hex,()=>new T.MeshStandardMaterial({color:new T.Color(hex).multiplyScalar(.6),roughness:.5})));tc.rotation.set(-Math.PI/2+.5,0,0);tc.position.set(0,.045,.12);grp.add(tc);
+  grp.position.x=side*.092;grp.rotation.y=side*.06;return grp;
+}
+
+/* ---------- сборка образа ---------- */
+/* cfg: {jc,tc,pat,satin,shirt,tie:{type,color}|null,shoe} */
+function buildOutfit(cfg){
+  const parts={},gap=.64,velvet=cfg.pat==='velvet';
+  /* рубашка: мягкие складки у пояса */
+  const sh=new T.Group(),shM=shirtMat(cfg.shirt);
+  sh.add(lathe(shell(1.035,1),shM,{wr:(th,y)=>.0016*Math.sin(th*9+y*6)*sm((1.12-y)/.2)}));
+  [1,-1].forEach(s=>sh.add(tube(armCurve(s),.05,shM,(u,a)=>.0015*Math.sin(a*4+u*30))));
+  const col=mesh(new T.CylinderGeometry(.066,.074,.05,48,1,true),shM);col.scale.z=.82;col.position.y=1.53;sh.add(col);
+  const cp=new T.Shape([V2(0,0),V2(.034,-.006),V2(.012,-.045)]);
+  [1,-1].forEach(s=>{const m=mesh(new T.ExtrudeGeometry(cp,{depth:.002,bevelEnabled:true,bevelThickness:.0015,bevelSize:.0015,bevelSegments:2}),shM);m.scale.x=s;m.position.set(s*.008,1.52,front(1.5,1.035)+.012);m.rotation.x=-.25;sh.add(m)});
+  parts.shirt=sh;
+  /* галстук */
+  const tg=new T.Group();
+  if(cfg.tie&&cfg.tie.type==='tie')tg.add(tieMesh(cfg.tie.color));
+  if(cfg.tie&&cfg.tie.type==='bow')tg.add(bowMesh(cfg.tie.color));
+  parts.tie=tg;
+  /* пиджак: драпировка ниже груди, сборки у талии по бокам, складки на локтях */
+  const jk=new T.Group(),jM=fabricMat(cfg.jc,cfg.pat,{velvet}),jMs=fabricMat(cfg.jc,cfg.pat,{velvet,rot:true,rep:[3,1]});
+  const jPts=shell(JF,1,V2(.183,.85));jPts[jPts.length-1]=V2(.088,1.512);
+  jk.add(vLathe(jPts,jM,gap,(th,y)=>.0028*Math.sin(th*7+y*5)*sm((1.28-y)/.35)+.0035*Math.sin(y*55)*gauss(y,1.07,.05)*Math.abs(Math.sin(th))+.003*gauss(Math.abs(th),Math.PI,.08)*sm((1.3-y)/.3)));
+  [1,-1].forEach(s=>{
+    const c=armCurve(s);
+    jk.add(tube(c,.06,jMs,(u,a)=>.006*Math.sin(a*3+u*46)*gauss(u,.52,.1)+.0025*Math.sin(a*5+u*12)+.003*sm((u-.92)/.08)));
+    jk.add(lapel(s,cfg.satin?satinMat():jM,gap));
+    for(let b=0;b<3;b++){const t=.86+b*.03,pt=c.getPoint(t),tg2=c.getTangent(t),out=V3(s,0,.35).normalize();const bt=mesh(new T.SphereGeometry(.0055,12,8),btnMat());bt.scale.y=.5;bt.position.copy(pt).addScaledVector(out,.059);bt.quaternion.setFromUnitVectors(V3(0,1,0),out);jk.add(bt)}
+  });
+  [1.035,.955].forEach(y=>{const b=mesh(new T.CylinderGeometry(.0095,.0095,.006,24),btnMat());b.rotation.x=Math.PI/2;b.position.set(0,y,rAt(y)*JF*ZS+.005);jk.add(b)});
+  [1,-1].forEach(s=>jk.add(mesh(wrapOn(flapGeo(.13,.046),{a0:1.02,y0:.975,side:s,lift:.0025}),jM)));
+  jk.add(mesh(wrapOn(flapGeo(.085,.014),{a0:.6,y0:1.345,side:-1,lift:.0025}),jM));
+  const sq=new T.Shape([V2(-.022,0),V2(-.008,.026),V2(.004,.012),V2(.016,.03),V2(.024,0)]);
+  const ps=mesh(new T.ExtrudeGeometry(sq,{depth:.003,bevelEnabled:true,bevelThickness:.002,bevelSize:.002,bevelSegments:2}),silkMat(cfg.tie&&cfg.tie.color?cfg.tie.color:'#f4f1ea'));
+  wrapOn(ps.geometry,{a0:.6,y0:1.345,side:-1,lift:.003});jk.add(ps);
+  parts.jacket=jk;
+  /* брюки: стрелки, складки под коленом и залом над обувью */
+  const tr=new T.Group(),tM=fabricMat(cfg.tc,cfg.tpat||(cfg.pat==='velvet'?'solid':cfg.pat),{velvet,rep:[2,4]});
+  const legP=new T.SplineCurve([V2(.068,.075),V2(.07,.3),V2(.074,.5),V2(.085,.7),V2(.098,.88),V2(.104,1.0)]).getPoints(60);
+  const legW=(th,y)=>.0055*gauss(th,0,.09)*sm((y-.12)/.1)                     /* отглаженная стрелка спереди */
+    +.0035*gauss(Math.abs(th),Math.PI,.12)*sm((y-.12)/.1)                     /* стрелка сзади */
+    +.0045*Math.sin(y*70+th*2)*gauss(y,.13,.05)*(.6+.4*Math.cos(th))          /* залом над обувью */
+    +.0025*Math.sin(y*38+th*3)*gauss(y,.47,.07)                               /* складки у колена */
+    +.0018*Math.sin(th*5+y*4);                                                /* общий драп */
+  [1,-1].forEach(s=>{const m=lathe(legP,tM,{seg:72,wr:legW,zs:.9});m.position.x=s*.092;tr.add(m)});
+  tr.add(lathe([V2(.12,.8),V2(.172,.9),V2(.176,1.02)],tM,{wr:(th,y)=>.002*Math.sin(th*6+y*30)}));
+  parts.trousers=tr;
+  /* обувь */
+  const so=new T.Group();[1,-1].forEach(s=>so.add(oxford(s,cfg.shoe)));parts.shoes=so;
+  /* манекен: шея с латунной крышкой и финиалом, латунные манжеты */
+  const body=new T.Group(),bone=boneMat(),brass=brassMat();
+  const neck=mesh(new T.CylinderGeometry(.05,.056,.1,48),bone);neck.position.y=1.565;body.add(neck);
+  const cap=mesh(new T.CylinderGeometry(.058,.058,.02,48),brass);cap.position.y=1.623;body.add(cap);
+  const ring=mesh(new T.TorusGeometry(.058,.003,10,48),brass);ring.rotation.x=Math.PI/2;ring.position.y=1.612;body.add(ring);
+  const fin=mesh(new T.SphereGeometry(.02,32,16),brass);fin.position.y=1.652;body.add(fin);
+  [1,-1].forEach(s=>body.add(capAt(armCurve(s),.046,brass)));
+  parts.body=body;
+  /* подиум */
+  const plinth=new T.Group();
+  const pl=mesh(new T.CylinderGeometry(.42,.45,.07,96),mk('plinth',()=>new T.MeshStandardMaterial({color:0x0c1c15,roughness:.8,metalness:0,envMapIntensity:.15})));pl.position.y=-.035;pl.castShadow=false;plinth.add(pl);
+  const pr=mesh(new T.TorusGeometry(.42,.006,12,128),brass);pr.rotation.x=Math.PI/2;plinth.add(pr);
+  parts.plinth=plinth;
+  /* точки опоры */
+  const root=new T.Group(),finals={};
+  for(const k of Object.keys(parts)){
+    const g=parts[k],box=new T.Box3().setFromObject(g),c=box.isEmpty()?V3(0,1,0):box.getCenter(V3(0,0,0));
+    const pivot=new T.Group();pivot.position.copy(c);g.position.sub(c);pivot.add(g);root.add(pivot);parts[k]=pivot;finals[k]=c.clone();
+  }
+  root.userData={parts,finals};
+  return root;
+}
+/* материалы и текстуры кэшируются, поэтому освобождаем только геометрию */
+function disposeTree(o){o.traverse(n=>{if(n.geometry)n.geometry.dispose()})}
+/* прозрачность на уровне части: материалы общие, поэтому управляем видимостью и масштабом, а не opacity */
+function setVis(g,a){const v=a>.02;if(g.visible!==v)g.visible=v}
+
+/* ---------- сцена ---------- */
+function makeStage(canvas){
+  const r=new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});
+  r.setPixelRatio(DPR);r.outputEncoding=T.sRGBEncoding;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1;
+  r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.setClearColor(0x000000,0);
+  const scene=new T.Scene(),pm=new T.PMREMGenerator(r);
+  {const ec=document.createElement('canvas');ec.width=512;ec.height=256;const x=ec.getContext('2d');
+   const g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#3e3a30');g.addColorStop(.42,'#1c2823');g.addColorStop(1,'#050906');x.fillStyle=g;x.fillRect(0,0,512,256);
+   x.filter='blur(14px)';x.fillStyle='rgba(255,238,214,.95)';x.fillRect(330,46,100,64);x.fillStyle='rgba(255,224,176,.5)';x.fillRect(70,60,46,96);x.fillStyle='rgba(210,225,255,.22)';x.fillRect(200,70,60,40);x.filter='none';
+   const et=new T.CanvasTexture(ec);et.mapping=T.EquirectangularReflectionMapping;et.encoding=T.sRGBEncoding;
+   scene.environment=pm.fromEquirectangular(et).texture;et.dispose();pm.dispose()}
+  const key=new T.DirectionalLight(0xfff0da,1.05);key.position.set(2.4,4.2,3.4);key.castShadow=true;key.shadow.mapSize.set(1536,1536);
+  Object.assign(key.shadow.camera,{left:-1.1,right:1.1,top:2,bottom:-.3,near:.5,far:12});key.shadow.bias=-.0003;key.shadow.normalBias=.012;key.shadow.radius=3;
+  const fill=new T.DirectionalLight(0xcfdcff,.22);fill.position.set(-3,2,2);
+  const rim=new T.DirectionalLight(0xffe2b0,.5);rim.position.set(-1.2,4.6,-2.4);
+  scene.add(key,fill,rim,new T.HemisphereLight(0xfff6e8,0x1b2a22,.18));
+  const ground=new T.Mesh(new T.PlaneGeometry(8,8),new T.ShadowMaterial({opacity:.2}));ground.rotation.x=-Math.PI/2;ground.position.y=-.07;ground.receiveShadow=true;scene.add(ground);
+  const cam=new T.PerspectiveCamera(30,1,.05,60);
+  return {r,scene,cam,ground,w:0,h:0};
+}
+/* меняем размер буфера только когда он реально изменился: иначе холст пересоздаётся каждый кадр */
+function fit(st){const c=st.r.domElement,w=c.clientWidth,h=c.clientHeight;if(!w||!h)return false;if(w!==st.w||h!==st.h){st.w=w;st.h=h;st.r.setSize(w,h,false);st.cam.aspect=w/h;st.cam.updateProjectionMatrix()}return true}
+
+function dragRotate(el,state){
+  let down=false,x0=0,y0=0,lock=null;
+  el.addEventListener('pointerdown',e=>{if(!state.enabled)return;down=true;lock=null;x0=e.clientX;y0=e.clientY;state.vel=0});
+  addEventListener('pointermove',e=>{if(!down)return;const dx=e.clientX-x0,dy=e.clientY-y0;
+    if(lock===null&&Math.hypot(dx,dy)>6)lock=Math.abs(dx)>Math.abs(dy)?'x':'y';
+    if(lock==='x'){state.rot+=dx*.008;state.vel=dx*.008;x0=e.clientX;y0=e.clientY;el.style.cursor='grabbing'}},{passive:true});
+  addEventListener('pointerup',()=>{down=false;el.style.cursor=''});
+}
+
+/* ---------- история по скроллу ---------- */
+const WAY=[[0,.28,1.2,9,1.55],[.1,.05,1.42,-14,1.3],[.2,-.42,1.3,10,.82],[.42,.42,1.25,-18,.78],[.62,.42,.62,14,.78],[.78,-.1,.22,-10,1.2],[.88,0,.95,0,1]];
+const PIECES=[
+ {k:'tie'},
+ {k:'shirt',way:2,pick:.2,lag:.08,off:[-.2,-.1,-.2]},
+ {k:'jacket',way:3,pick:.42,lag:.06,off:[.22,.05,-.1]},
+ {k:'trousers',way:4,pick:.62,lag:.045,off:[-.16,-.18,.1]},
+ {k:'shoes',way:5,pick:.78,lag:.03,off:[.18,-.26,.2]}
+];
+function pathAt(p){p=cl(p,0,.88);let i=0;while(i<WAY.length-2&&p>WAY[i+1][0])i++;const a=WAY[i],b=WAY[i+1],u=sm((p-a[0])/(b[0]-a[0]));return {kx:lerp(a[1],b[1],u),y:lerp(a[2],b[2],u),r:lerp(a[3],b[3],u),s:lerp(a[4],b[4],u)}}
+
+function story(canvas){
+  const st=makeStage(canvas);let root=null,P=null,F=null,key='';
+  const drag={enabled:false,rot:0,vel:0};dragRotate(canvas,drag);
+  const target=V3(0,.8,0),D=4.9;
+  function setLook(cfg){const k=JSON.stringify(cfg);if(k===key)return;key=k;if(root){st.scene.remove(root);disposeTree(root)}root=buildOutfit(cfg);P=root.userData.parts;F=root.userData.finals;st.scene.add(root);st.r.compile(st.scene,st.cam)}
+  function update(p,t){
+    if(!root||!fit(st))return;
+    const asp=st.cam.aspect,halfH=Math.tan(15*Math.PI/180)*D*.85,halfW=halfH*asp;
+    const mm=cl(asp/.75,.55,1),f=sm((p-.86)/.13);
+    for(const pc of PIECES){
+      const g=P[pc.k],fin=F[pc.k];let x,y,z,rz,ry,s,op=1;
+      if(!pc.way){const q=pathAt(p);x=q.kx*halfW;y=q.y;z=.25;rz=q.r*Math.PI/180;ry=Math.sin(t*.8)*.9;s=q.s*mm}
+      else{
+        const W=WAY[pc.way],k=pc.way;
+        const sx=W[1]*halfW,sy=W[2]+Math.sin(t*1.2+k)*.04,sz=(k%2?-.3:.2),sry=Math.sin(t*.6+k)*1.1,srz=W[3]*Math.PI/180*.6,ss=W[4]*mm*.92;
+        const q=pathAt(p-pc.lag),fx=q.kx*halfW+pc.off[0]*mm,fy=q.y+pc.off[1]*mm,fz=pc.off[2],fs=q.s*.78*mm;
+        const j=sm((p-pc.pick)/.06);
+        x=lerp(sx,fx,j);y=lerp(sy,fy,j);z=lerp(sz,fz,j);ry=lerp(sry,Math.sin(t*.9+k)*.7,j);rz=lerp(srz,q.r*Math.PI/180*.5,j);s=lerp(ss,fs,j);
+        op=sm((p-(pc.pick-.22))/.08);
+      }
+      /* появление: вещь вырастает из точки, без смены прозрачности (не переключаем шейдеры) */
+      const sc=Math.max(.001,lerp(s,1,f)*(pc.way?(.2+.8*op):1));
+      g.position.set(lerp(x,fin.x,f),lerp(y,fin.y,f),lerp(z,fin.z,f));
+      g.rotation.set(0,lerp(ry,0,f),lerp(rz,0,f));g.scale.setScalar(sc);setVis(g,op);
+    }
+    const bo=sm((p-.94)/.05),pl=sm((p-.9)/.09);
+    P.body.scale.setScalar(Math.max(.001,bo));setVis(P.body,bo);
+    P.plinth.position.y=F.plinth.y-(1-pl)*.6;P.plinth.scale.setScalar(.6+.4*pl);setVis(P.plinth,pl);
+    st.ground.material.opacity=.2*sm((p-.8)/.15);
+    drag.enabled=p>.97;canvas.style.pointerEvents=drag.enabled?'auto':'none';canvas.style.cursor=drag.enabled?'grab':'';
+    if(!drag.enabled)drag.rot*=.9;drag.vel*=.94;drag.rot+=drag.vel*.15;
+    root.rotation.y=drag.rot+(reduced?0:Math.sin(t*.45)*.32*sm((p-.95)/.05));
+    const az=lerp(.45,0,sm(p/.9))+(1-f)*Math.sin(t*.25)*.05,el=lerp(.05,.1,f);
+    st.cam.position.set(target.x+Math.sin(az)*D*Math.cos(el),target.y+Math.sin(el)*D+.05,target.z+Math.cos(az)*D*Math.cos(el));
+    st.cam.lookAt(target);
+    st.r.render(st.scene,st.cam);
+  }
+  return {setLook,update,resize(){fit(st)}};
+}
+
+/* ---------- витрина для конструктора ---------- */
+function viewer(canvas){
+  const st=makeStage(canvas);let root=null,vis=false,t=0,last=performance.now(),key='',pop=1;
+  const drag={enabled:true,rot:-.35,vel:0};dragRotate(canvas,drag);
+  st.cam.fov=28;
+  function setLook(cfg){const k=JSON.stringify(cfg);if(k===key)return;key=k;const prev=root;root=buildOutfit(cfg);st.scene.add(root);if(prev){st.scene.remove(prev);disposeTree(prev)}pop=0}
+  new IntersectionObserver(([e])=>{vis=e.isIntersecting},{threshold:0}).observe(canvas);
+  function loop(now){
+    const dt=Math.min(.05,(now-last)/1000||.016);last=now;t+=dt;
+    if(vis&&root&&!document.hidden&&fit(st)){
+      pop=Math.min(1,pop+dt*2.2);const e=1-Math.pow(1-pop,3);root.scale.setScalar(.92+.08*e);root.position.y=(1-e)*.06;
+      drag.vel*=.94;drag.rot+=drag.vel*.15;root.rotation.y=drag.rot+(reduced?0:Math.sin(t*.4)*.25);
+      st.cam.position.set(0,1.24,4.3);st.cam.lookAt(0,.82,0);
+      st.r.render(st.scene,st.cam);
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  return {setLook};
+}
+
+window.Outfit3D={ok:true,story,viewer,buildOutfit};
+})();
