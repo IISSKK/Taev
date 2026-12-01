@@ -807,7 +807,7 @@ main.col{position:relative;z-index:1;width:100%;min-width:0}
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="outfit3d.js?v=20"></script>
+<script src="outfit3d.js?v=22"></script>
 <script>
 (()=>{
 'use strict';
@@ -819,7 +819,7 @@ const O3=(window.Outfit3D&&window.Outfit3D.ok)?window.Outfit3D:null;
 if(O3)document.documentElement.classList.add('has3d');
 
 /* ============================ ДАННЫЕ ============================ */
-const FAB={black:['Чёрный','#1a1b1f'],navy:['Тёмно-синий','#1f2e50'],charcoal:['Графит','#3d4249'],burgundy:['Бордо','#5a1a26'],grey:['Серый','#7f848b'],silver:['Светло-серый','#a7abb1'],cream:['Кремовый','#d9cfb8'],sand:['Песочный','#b8a07a'],bluecheck:['Синяя клетка','#4d5f7d'],brown:['Коричневый','#3a261b']};
+const FAB={black:['Чёрный','#1a1b1f'],navy:['Тёмно-синий','#1f2e50'],charcoal:['Графит','#3d4249'],burgundy:['Бордо','#5a1a26'],grey:['Серый','#666b72'],silver:['Светло-серый','#a7abb1'],cream:['Кремовый','#d9cfb8'],sand:['Песочный','#b8a07a'],bluecheck:['Синяя клетка','#4d5f7d'],brown:['Коричневый','#3a261b']};
 const SHIRT={white:['Белая','#f4f1ea'],sky:['Голубая','#c6d6e8'],champ:['Шампань','#e6d5ae'],ink:['Чёрная','#17181b']};
 const TIE={burgundy:['Бордо','#6a1b2b'],navy:['Синий','#1b2c55'],black:['Чёрный','#101113'],brass:['Золото','#b8913f'],silver:['Серебро','#b7bbc2'],emerald:['Изумруд','#1d5a45']};
 const SHOE={black:['Чёрные','#101113'],brown:['Коричневые','#4a2c1c'],wine:['Бордо','#4a1a24']};
@@ -840,9 +840,9 @@ function branchStock(i,size,branch=st.branch){const n=i.stock[size]||0;if(n<=0)r
 const STYLES=['Все','Свадьба','Выпускной','Деловой','Вечер'];
 const FEATURED=[2,3,1,7,4];
 const LOOKS=[
+ {name:'Деловой',suit:4,color:'grey',shirt:'sky',tie:['tie','navy'],shoes:'brown',note:'Серый, голубая рубашка, синий галстук'},
  {name:'Свадьба',suit:2,color:'cream',shirt:'white',tie:['tie','brass'],shoes:'black',note:'Клетчатый пиджак и золотой галстук'},
  {name:'Выпускной',suit:3,color:'burgundy',shirt:'white',tie:['tie','burgundy'],shoes:'brown',note:'Бордо с галстуком в тон'},
- {name:'Деловой',suit:4,color:'grey',shirt:'sky',tie:['tie','navy'],shoes:'brown',note:'Серый, голубая рубашка, синий галстук'},
  {name:'Вечер',suit:8,color:'black',shirt:'white',tie:['bow','black'],shoes:'black',note:'Чёрный костюм и бабочка'},
  {name:'Клетка',suit:7,color:'bluecheck',shirt:'sky',tie:['tie','burgundy'],shoes:'black',note:'Синяя клетка и бордо'}
 ];

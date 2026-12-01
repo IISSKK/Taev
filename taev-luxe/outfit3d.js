@@ -210,30 +210,34 @@ function oxford(side,hex){
 const MODELS={ok:false,suitUp:[],suitLow:[],suitShirt:[],suitTie:[],shoe:null,bow:null,map:null,nmap:null,listeners:[]};
 const MDROP=.03;                                    /* опускаем костюм, чтобы брюки накрывали обувь */
 const TIE_UV=[.428,.502,.528,.752];                 /* u0,u1,v0,v1 зоны галстука на текстуре */
-function suitMat(cfg,anchor=1.58){
+function suitMat(cfg,anchor=1.58,span=.8,shirtOn=0){
   const m=new T.MeshStandardMaterial({map:MODELS.map,normalMap:MODELS.nmap,roughness:.82,metalness:0,side:T.DoubleSide,envMapIntensity:.55});
   const lin=h=>new T.Color(h).convertSRGBToLinear();
   const U={uSuit:{value:lin(cfg.jc)},uTrou:{value:lin(cfg.tc||cfg.jc)},uShirt:{value:lin(cfg.shirt)},
     uTie:{value:lin(cfg.tie&&cfg.tie.type==='tie'?cfg.tie.color:'#000000')},uTieOn:{value:cfg.tie&&cfg.tie.type==='tie'?1:0},
     uPat:{value:({pin:1,check:2,herr:3})[cfg.tpat==='solid'?'':cfg.pat]||0},uPatT:{value:({pin:1,check:2,herr:3})[cfg.tpat||cfg.pat]||0},
-    uAnchor:{value:anchor},uBend:{value:0}};
+    uAnchor:{value:anchor},uSegInv:{value:7/span},uAmt:{value:0},uFold:{value:0},uShirtOn:{value:shirtOn},uChain:{value:Array.from({length:8},()=>new T.Vector3())}};
   m.userData.U=U;
   m.onBeforeCompile=sh=>{
     Object.assign(sh.uniforms,U);sh.uniforms.uWT=WIND.uWT;sh.uniforms.uWS=WIND.uWS;
-    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uWT;uniform float uWS;uniform float uAnchor;uniform float uBend;varying vec3 vOP;')
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uWT;uniform float uWS;uniform float uAnchor;uniform float uSegInv;uniform float uAmt;uniform float uFold;uniform vec3 uChain[8];varying vec3 vOP;')
       .replace('#include <begin_vertex>',`#include <begin_vertex>
       vOP=position;
-      /* ткань в полёте гнётся от точки подвеса: низ отгибается, закручивается, по полотну бегут волны */
-      {float h=max(0.0,uAnchor-position.y);float t=uWT;float B=uBend;
-       transformed.z+=B*(0.20*h*h*sin(t*1.5+position.x*2.2)+0.07*h*sin(t*3.0-position.y*7.0));
-       transformed.x+=B*0.10*h*h*sin(t*1.15+1.3+position.z*3.0);
-       float tw=B*0.22*h*sin(t*1.3);float cw=cos(tw),sw=sin(tw);
-       transformed.xz=vec2(cw*transformed.x-sw*transformed.z,sw*transformed.x+cw*transformed.z);}
+      /* ткань в полёте: цепочка узлов с инерцией (физика на CPU) тянет вершины, поверх идут складки */
+      {float hh=clamp((uAnchor-position.y)*uSegInv,0.0,7.0);
+       int i0=int(floor(hh));int i1=i0+1;if(i1>7)i1=7;float fr=hh-float(i0);
+       vec3 d=mix(uChain[i0],uChain[i1],fr);
+       float kk=hh/7.0;float tt=uWT;
+       float side=clamp(position.x*8.0,-1.0,1.0);
+       vec3 fold=vec3(0.0);
+       fold.z=sin(position.x*15.0+tt*2.2+hh*0.8)*0.020*kk*uFold+side*sin(tt*2.4+hh*0.6)*0.040*kk*kk*uFold;
+       fold.x=sin(position.z*12.0+tt*1.7+hh)*0.014*kk*uFold;
+       transformed+=(d+fold)*uAmt;}
       {float w=clamp((1.62-position.y)/0.85,0.25,1.0);float t=uWT;float A=0.013*uWS*w;
        float rip=sin(position.y*11.0-t*5.2+position.x*7.0)*0.6+sin(position.y*23.0-t*7.9+position.z*9.0)*0.25+sin(position.x*13.0+t*3.1)*0.15;
        transformed+=normalize(objectNormal+vec3(0.0,0.0,0.35))*rip*A;
        transformed.x+=sin(t*1.7+position.y*3.5)*A*1.6*w;transformed.z+=cos(t*2.1+position.y*4.1)*A*2.2*w;}`);
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uSuit,uTrou,uShirt,uTie;uniform float uTieOn,uPat,uPatT;varying vec3 vOP;')
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uSuit,uTrou,uShirt,uTie;uniform float uTieOn,uPat,uPatT,uShirtOn;varying vec3 vOP;')
       .replace('#include <map_fragment>',`
       #ifdef USE_MAP
       vec3 tx=texture2D(map,vUv).rgb;
@@ -243,11 +247,11 @@ function suitMat(cfg,anchor=1.58){
       bool low=vOP.y<0.80;
       float pat=low?uPatT:uPat;
       vec3 sc=low?uTrou:uSuit;
-      float var=clamp(L/0.028,0.8,1.15);
+      float var=1.0;
       vec3 base=sc*var;
       if(pat>.5&&pat<1.5){float s=abs(fract(vOP.x*70.0+vOP.z*40.0)-.5);base=mix(base,base*1.9+.02,smoothstep(.46,.5,s)*.6);}
       if(pat>1.5&&pat<2.5){float a=abs(fract(vOP.x*22.0+vOP.z*14.0)-.5),b=abs(fract(vOP.y*22.0)-.5);base=mix(base,base*1.6+.015,max(smoothstep(.45,.5,a),smoothstep(.45,.5,b))*.55);}
-      float shirtM=smoothstep(.22,.42,L)*(1.0-tieM);
+      float shirtM=smoothstep(.22,.42,L)*(1.0-tieM)*uShirtOn;
       vec3 col=mix(base,uShirt*(L/0.82),shirtM);
       vec3 tieC=mix(uTie,uTie*1.7+.04,smoothstep(.02,.18,L));
       col=mix(col,tieC,tieM);
@@ -257,10 +261,16 @@ function suitMat(cfg,anchor=1.58){
   m.customProgramCacheKey=()=>'suit-model';
   return m;
 }
+function compact(g,tris){
+  const pos=g.attributes.position,uv=g.attributes.uv,map=new Map(),Pp=[],Uu=[],I=[];
+  for(const v of tris){let n=map.get(v);if(n===undefined){n=Pp.length/3;map.set(v,n);Pp.push(pos.getX(v),pos.getY(v),pos.getZ(v));if(uv)Uu.push(uv.getX(v),uv.getY(v))}I.push(n)}
+  const r=new T.BufferGeometry();r.setAttribute('position',new T.Float32BufferAttribute(Pp,3));if(uv)r.setAttribute('uv',new T.Float32BufferAttribute(Uu,2));
+  r.setIndex(I);r.computeVertexNormals();r.computeBoundingBox();r.computeBoundingSphere();r.userData.shared=true;return r;
+}
 function prepSuit(gltf){
-  const s=gltf.scene;s.updateMatrixWorld(true);
+  const s=gltf.scene;s.updateMatrixWorld(true);let mi=-1;
   s.traverse(o=>{
-    if(!o.isMesh)return;
+    if(!o.isMesh)return;mi++;
     if(!MODELS.map&&o.material.map){MODELS.map=o.material.map;MODELS.nmap=o.material.normalMap||null}
     const g=o.geometry.clone().applyMatrix4(o.matrixWorld);g.scale(.001,.001,.001);g.translate(0,-MDROP,0);
     /* делим треугольники: ниже бёдер брюки, выше пиджак с рубашкой и галстуком */
@@ -268,10 +278,10 @@ function prepSuit(gltf){
     const up=[],lo=[],sh=[],ti=[],uv=g.attributes.uv;
     for(let i=0;i<n;i+=3){const a=idx?idx[i]:i,b=idx?idx[i+1]:i+1,c=idx?idx[i+2]:i+2;
       const cy=(pos.getY(a)+pos.getY(b)+pos.getY(c))/3,u=uv?(uv.getX(a)+uv.getX(b)+uv.getX(c))/3:.5,v=uv?(uv.getY(a)+uv.getY(b)+uv.getY(c))/3:.5;
-      const isTie=u>=TIE_UV[0]&&u<=TIE_UV[1]&&v>=TIE_UV[2]&&v<=TIE_UV[3],isShirt=!isTie&&u<.335;
-      (isTie?ti:isShirt?sh:cy<.80?lo:up).push(a,b,c)}
+      const isTie=u>=TIE_UV[0]&&u<=TIE_UV[1]&&v>=TIE_UV[2]&&v<=TIE_UV[3],isShirt=!isTie&&u<.335&&cy>.90;
+      (isTie?ti:isShirt?sh:mi>=12?lo:up).push(a,b,c)}
     for(const [arr,dst] of [[up,MODELS.suitUp],[lo,MODELS.suitLow],[sh,MODELS.suitShirt],[ti,MODELS.suitTie]]){
-      if(!arr.length)continue;const gg=g.clone();gg.setIndex(arr);gg.computeVertexNormals();gg.userData.shared=true;dst.push(gg)}
+      if(!arr.length)continue;dst.push(compact(g,arr))}
   });
 }
 function prepShoe(gltf){
@@ -304,13 +314,13 @@ function loadModels(base){
 }
 function modelParts(cfg,parts,body){
   /* каждая вещь со своим материалом: у каждой своя точка подвеса и сила изгиба в полёте */
-  const piece=(list,anchor)=>{const gr=new T.Group(),m=suitMat(cfg,anchor);list.forEach(g=>gr.add(mesh(g,m)));gr.userData.ownMat=true;gr.userData.mats=[m];return gr};
-  parts.jacket=piece(MODELS.suitUp,1.6);parts.trousers=piece(MODELS.suitLow,.82);parts.shirt=piece(MODELS.suitShirt,1.58);
+  const piece=(list,anchor,span,shirtOn)=>{const gr=new T.Group(),m=suitMat(cfg,anchor,span,shirtOn);list.forEach(g=>gr.add(mesh(g,m)));gr.userData.ownMat=true;gr.userData.mats=[m];gr.userData.anchor=anchor;gr.userData.span=span;return gr};
+  parts.jacket=piece(MODELS.suitUp,1.58,.80,0);parts.trousers=piece(MODELS.suitLow,1.02,.95,0);parts.shirt=piece(MODELS.suitShirt,1.56,.68,1);
   const so=new T.Group(),tint={'#101113':0x2a2724,'#4a2c1c':0xffffff,'#4a1a24':0xb06a70}[cfg.shoe]??0xffffff;
   [1,-1].forEach(s=>{const one=new T.Group();MODELS.shoe.forEach(([g,m])=>{const mm=m.clone();if(mm.color)mm.color.multiply(new T.Color(tint));one.add(mesh(g,mm))});one.position.set(s*.095,0,.035);if(s<0)one.scale.x=-1;so.add(one)});
   parts.shoes=so;
   /* галстук тоже настоящий: он ведёт за собой остальные вещи */
-  if(cfg.tie&&cfg.tie.type==='tie')parts.tie=piece(MODELS.suitTie,1.6);
+  if(cfg.tie&&cfg.tie.type==='tie')parts.tie=piece(MODELS.suitTie,1.52,.55,0);
   if(!cfg.tie||cfg.tie.type==='none')parts.tie=new T.Group();
   if(cfg.tie&&cfg.tie.type==='bow'&&MODELS.bow){const tg=new T.Group(),bm=new T.MeshPhysicalMaterial({color:new T.Color(cfg.tie.color).convertSRGBToLinear(),roughness:.38,sheen:.5,sheenColor:new T.Color('#ffffff'),clearcoat:.3});
     MODELS.bow.forEach(g=>tg.add(mesh(g,bm)));tg.position.set(0,1.548-MDROP,.105);parts.tie=tg}
@@ -437,6 +447,38 @@ const PIECES=[
 ];
 function pathAt(p){p=cl(p,0,.88);let i=0;while(i<WAY.length-2&&p>WAY[i+1][0])i++;const a=WAY[i],b=WAY[i+1],u=sm((p-a[0])/(b[0]-a[0]));return {kx:lerp(a[1],b[1],u),y:lerp(a[2],b[2],u),r:lerp(a[3],b[3],u),s:lerp(a[4],b[4],u)}}
 
+/* ---------- «ткань на ветру»: цепочка узлов с пружиной к форме, как рыба в воде ---------- */
+const CH_N=8,CH_PAR={tie:[.075,.95,1.1,.8],shirt:[.11,.95,.8,.6],jacket:[.13,.952,.7,.5],trousers:[.15,.95,.6,.4]};
+const _cm=new T.Matrix4(),_cm3=new T.Matrix3(),_cd=V3(0,0,0),_cs=V3(0,0,0);
+function simChain(gr,kind,t,dt,windS,amt){
+  const ud=gr.userData,ms=ud.mats;if(!ms)return;
+  const pr=CH_PAR[kind]||CH_PAR.jacket;
+  gr.updateWorldMatrix(true,false);const M=gr.matrixWorld,seg=ud.span/(CH_N-1);
+  const rest=[];for(let i=0;i<CH_N;i++)rest.push(V3(0,ud.anchor-i*seg,0).applyMatrix4(M));
+  let ch=ud.chain;
+  if(!ch){ch=ud.chain={p:rest.map(v=>v.clone()),pp:rest.map(v=>v.clone())}}
+  M.decompose(_cd,new T.Quaternion(),_cs);const segW=seg*_cs.x;
+  const kf=1-Math.pow(1-pr[0],dt*60),dm=Math.pow(pr[1],dt*60),wa=(.003+.014*windS)*segW*5;
+  ch.p[0].copy(rest[0]);ch.pp[0].copy(rest[0]);
+  for(let i=1;i<CH_N;i++){
+    const p=ch.p[i],pp=ch.pp[i],r=rest[i],u=i/CH_N;
+    const vx=(p.x-pp.x)*dm,vy=(p.y-pp.y)*dm,vz=(p.z-pp.z)*dm;pp.copy(p);
+    p.x+=vx+Math.sin(t*1.7+i*.9+segW*3)*wa*u;
+    p.y+=vy-.35*dt*dt*segW*30;
+    p.z+=vz+Math.cos(t*2.1+i*.7)*wa*u;
+    p.x+=(r.x-p.x)*kf;p.y+=(r.y-p.y)*kf;p.z+=(r.z-p.z)*kf;
+  }
+  for(let it=0;it<3;it++)for(let i=1;i<CH_N;i++){
+    const a=ch.p[i-1],b=ch.p[i];_cd.subVectors(b,a);const L=_cd.length()||1e-6,k=(L-segW)/L;
+    if(i-1===0){b.x-=_cd.x*k;b.y-=_cd.y*k;b.z-=_cd.z*k}else{const h=.5*k;a.x+=_cd.x*h;a.y+=_cd.y*h;a.z+=_cd.z*h;b.x-=_cd.x*h;b.y-=_cd.y*h;b.z-=_cd.z*h}
+  }
+  _cm.copy(M).invert();_cm3.setFromMatrix4(_cm);
+  const U=ms[0].userData.U;
+  for(let i=0;i<CH_N;i++){_cd.subVectors(ch.p[i],rest[i]).applyMatrix3(_cm3);
+    /* смещение не больше доли длины: ткань колышется, а не складывается в крылья */
+    const lim=(i/(CH_N-1))*ud.span*.5,L=_cd.length();if(L>lim)_cd.multiplyScalar(lim/L);U.uChain.value[i].copy(_cd)}
+  U.uAmt.value=amt;U.uFold.value=amt*pr[2]*(.35+windS*pr[3]);
+}
 function story(canvas){
   const st=makeStage(canvas);let root=null,P=null,F=null,key='';
   const drag={enabled:false,rot:0,vel:0},dragTarget=canvas;dragRotate(dragTarget,drag);
@@ -444,30 +486,29 @@ function story(canvas){
   let lastCfg=null;
   function setLook(cfg){lastCfg=cfg;const k=JSON.stringify(cfg)+MODELS.ok;if(k===key)return;key=k;if(root){st.scene.remove(root);disposeTree(root)}root=buildOutfit(cfg);P=root.userData.parts;F=root.userData.finals;st.scene.add(root);st.r.compile(st.scene,st.cam)}
   MODELS.listeners.push(()=>{if(lastCfg)setLook(lastCfg)});
-  let lastP=0,lastT=0,windS=0;
+  let lastP=0,lastT=0,windS=0,frameDt=.016;
   function update(p,t){
     if(!root||!fit(st))return;
     const asp=st.cam.aspect,halfH=Math.tan(15*Math.PI/180)*D*.85,halfW=halfH*asp,span=Math.min(halfW,1.55);
     const mm=cl(asp/.75,.55,1),f=sm((p-.86)/.13);
-    {const dt=Math.max(.001,t-lastT),vel=Math.abs(p-lastP)/dt;lastP=p;lastT=t;
+    {const dt=Math.min(.05,Math.max(.001,t-lastT)),vel=Math.abs(p-lastP)/dt;frameDt=dt;lastP=p;lastT=t;
      const goal=reduced?0:(.38+Math.min(1.3,vel*28))*(1-f);windS+=(goal-windS)*Math.min(1,dt*3.5);
      WIND.uWT.value=t;WIND.uWS.value=windS}
     for(const pc of PIECES){
       const g=P[pc.k],fin=F[pc.k];let x,y,z,rz,ry,s,op=1;
-      if(!pc.way){const q=pathAt(p);x=q.kx*span;y=q.y;z=.25;rz=q.r*Math.PI/180;ry=Math.sin(t*.8)*.9+p*Math.PI*3;rz+=Math.sin(t*1.4)*.22*windS;s=q.s*mm}
+      if(!pc.way){const q=pathAt(p);x=q.kx*span;y=q.y;z=.25;rz=q.r*Math.PI/180;ry=Math.sin(t*.8)*.9+p*Math.PI*3;rz+=Math.sin(t*1.4)*.4*windS;s=q.s*mm}
       else{
         const W=WAY[pc.way],k=pc.way;
         const sx=W[1]*span,sy=W[2]+Math.sin(t*1.15+k)*.055,sz=(k%2?-.3:.2),sry=Math.sin(t*.58+k)*1.18,srz=W[3]*Math.PI/180*.6,ss=W[4]*mm*.92;
         const q=pathAt(p-pc.lag),fx=q.kx*span+pc.off[0]*mm,fy=q.y+pc.off[1]*mm,fz=pc.off[2],fs=q.s*.78*mm;
         const j=sm((p-pc.pick)/.06);
-        x=lerp(sx,fx,j);y=lerp(sy,fy,j);z=lerp(sz,fz,j);ry=lerp(sry,Math.sin(t*.82+k)*.82,j)+p*Math.PI*2*(k%2?1:-1);rz=lerp(srz,q.r*Math.PI/180*.5,j)+Math.sin(t*1.3+k)*.2*windS;s=lerp(ss,fs,j);
+        x=lerp(sx,fx,j);y=lerp(sy,fy,j);z=lerp(sz,fz,j);ry=lerp(sry,Math.sin(t*.82+k)*.82,j)+p*Math.PI*2*(k%2?1:-1);rz=lerp(srz,q.r*Math.PI/180*.5,j)+Math.sin(t*1.3+k)*.38*windS;s=lerp(ss,fs,j);
         op=sm((p-(pc.pick-.22))/.08);
       }
       /* появление: вещь вырастает из точки, без смены прозрачности (не переключаем шейдеры) */
       const sc=Math.max(.001,lerp(s,1,f)*(pc.way?(.2+.8*op):1)*(g.children[0]&&g.children[0].userData.vanish?1-sm((p-.9)/.08):1));
       g.position.set(lerp(x,fin.x,f),lerp(y,fin.y,f),lerp(z,fin.z,f));
       g.rotation.set(0,lerp(ry,0,f),lerp(rz,0,f));g.scale.setScalar(sc);setVis(g,op);
-      {const ms=g.children[0]&&g.children[0].userData.mats;if(ms){const k={tie:1.3,shirt:1.0,jacket:.8,trousers:.9}[pc.k]||1,b=reduced?0:(.35+windS)*(1-f)*k;ms.forEach(m=>m.userData.U.uBend.value=b)}}
     }
     const bo=sm((p-.94)/.05),pl=sm((p-.9)/.09);
     P.body.scale.setScalar(Math.max(.001,bo));setVis(P.body,bo);
@@ -477,8 +518,13 @@ function story(canvas){
     if(!drag.enabled)drag.rot*=.9;drag.vel*=.94;drag.rot+=drag.vel*.15;
     root.rotation.y=drag.rot+(reduced?0:Math.sin(t*.45)*.32*sm((p-.95)/.05));
     const az=lerp(.45,0,sm(p/.9))+(1-f)*Math.sin(t*.25)*.05,el=lerp(.05,.1,f);
-    st.cam.position.set(target.x+Math.sin(az)*D*Math.cos(el),target.y+Math.sin(el)*D+.05,target.z+Math.cos(az)*D*Math.cos(el));
+    const DZ=D;
+    st.cam.position.set(target.x+Math.sin(az)*DZ*Math.cos(el),target.y+Math.sin(el)*DZ+.05,target.z+Math.cos(az)*DZ*Math.cos(el));
     st.cam.lookAt(target);
+    root.updateMatrixWorld(true);
+    for(const pc of PIECES){const g=P[pc.k],gr=g&&g.children[0];if(!gr||!gr.userData.mats)continue;
+      if(!g.visible||reduced){gr.userData.chain=null;gr.userData.mats[0].userData.U.uAmt.value=0;continue}
+      simChain(gr,pc.k,t,frameDt,windS,(1-f));}
     st.r.render(st.scene,st.cam);
   }
   return {setLook,update,resize(){fit(st)}};
