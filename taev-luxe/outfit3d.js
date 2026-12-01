@@ -292,7 +292,7 @@ function dragRotate(el,state){
 }
 
 /* ---------- история по скроллу ---------- */
-const WAY=[[0,.28,1.2,9,1.55],[.1,.05,1.42,-14,1.3],[.2,-.42,1.3,10,.82],[.42,.42,1.25,-18,.78],[.62,.42,.62,14,.78],[.78,-.1,.22,-10,1.2],[.88,0,.95,0,1]];
+const WAY=[[0,.3,1.2,10,1.55],[.1,.08,1.42,-16,1.3],[.2,-.52,1.32,18,.86],[.42,.54,1.27,-20,.84],[.62,.56,.64,15,.86],[.78,-.14,.24,-12,1.18],[.88,0,.95,0,1]];
 const PIECES=[
  {k:'tie'},
  {k:'shirt',way:2,pick:.2,lag:.08,off:[-.2,-.1,-.2]},
@@ -304,22 +304,22 @@ function pathAt(p){p=cl(p,0,.88);let i=0;while(i<WAY.length-2&&p>WAY[i+1][0])i++
 
 function story(canvas){
   const st=makeStage(canvas);let root=null,P=null,F=null,key='';
-  const drag={enabled:false,rot:0,vel:0};dragRotate(canvas,drag);
-  const target=V3(0,.8,0),D=4.9;
+  const drag={enabled:false,rot:0,vel:0},dragTarget=canvas;dragRotate(dragTarget,drag);
+  const target=V3(.42,.8,0),D=4.9;
   function setLook(cfg){const k=JSON.stringify(cfg);if(k===key)return;key=k;if(root){st.scene.remove(root);disposeTree(root)}root=buildOutfit(cfg);P=root.userData.parts;F=root.userData.finals;st.scene.add(root);st.r.compile(st.scene,st.cam)}
   function update(p,t){
     if(!root||!fit(st))return;
-    const asp=st.cam.aspect,halfH=Math.tan(15*Math.PI/180)*D*.85,halfW=halfH*asp;
+    const asp=st.cam.aspect,halfH=Math.tan(15*Math.PI/180)*D*.85,halfW=halfH*asp,span=Math.min(halfW,1.55);
     const mm=cl(asp/.75,.55,1),f=sm((p-.86)/.13);
     for(const pc of PIECES){
       const g=P[pc.k],fin=F[pc.k];let x,y,z,rz,ry,s,op=1;
-      if(!pc.way){const q=pathAt(p);x=q.kx*halfW;y=q.y;z=.25;rz=q.r*Math.PI/180;ry=Math.sin(t*.8)*.9;s=q.s*mm}
+      if(!pc.way){const q=pathAt(p);x=q.kx*span;y=q.y;z=.25;rz=q.r*Math.PI/180;ry=Math.sin(t*.8)*.9;s=q.s*mm}
       else{
         const W=WAY[pc.way],k=pc.way;
-        const sx=W[1]*halfW,sy=W[2]+Math.sin(t*1.2+k)*.04,sz=(k%2?-.3:.2),sry=Math.sin(t*.6+k)*1.1,srz=W[3]*Math.PI/180*.6,ss=W[4]*mm*.92;
-        const q=pathAt(p-pc.lag),fx=q.kx*halfW+pc.off[0]*mm,fy=q.y+pc.off[1]*mm,fz=pc.off[2],fs=q.s*.78*mm;
+        const sx=W[1]*span,sy=W[2]+Math.sin(t*1.15+k)*.055,sz=(k%2?-.3:.2),sry=Math.sin(t*.58+k)*1.18,srz=W[3]*Math.PI/180*.6,ss=W[4]*mm*.92;
+        const q=pathAt(p-pc.lag),fx=q.kx*span+pc.off[0]*mm,fy=q.y+pc.off[1]*mm,fz=pc.off[2],fs=q.s*.78*mm;
         const j=sm((p-pc.pick)/.06);
-        x=lerp(sx,fx,j);y=lerp(sy,fy,j);z=lerp(sz,fz,j);ry=lerp(sry,Math.sin(t*.9+k)*.7,j);rz=lerp(srz,q.r*Math.PI/180*.5,j);s=lerp(ss,fs,j);
+        x=lerp(sx,fx,j);y=lerp(sy,fy,j);z=lerp(sz,fz,j);ry=lerp(sry,Math.sin(t*.82+k)*.82,j);rz=lerp(srz,q.r*Math.PI/180*.5,j);s=lerp(ss,fs,j);
         op=sm((p-(pc.pick-.22))/.08);
       }
       /* появление: вещь вырастает из точки, без смены прозрачности (не переключаем шейдеры) */
@@ -331,7 +331,7 @@ function story(canvas){
     P.body.scale.setScalar(Math.max(.001,bo));setVis(P.body,bo);
     P.plinth.position.y=F.plinth.y-(1-pl)*.6;P.plinth.scale.setScalar(.6+.4*pl);setVis(P.plinth,pl);
     st.ground.material.opacity=.2*sm((p-.8)/.15);
-    drag.enabled=p>.97;canvas.style.pointerEvents=drag.enabled?'auto':'none';canvas.style.cursor=drag.enabled?'grab':'';
+    drag.enabled=!!document.getElementById('lkStage')?.classList.contains('active')&&p>.97;dragTarget.style.pointerEvents=drag.enabled?'auto':'none';dragTarget.style.cursor=drag.enabled?'grab':'';
     if(!drag.enabled)drag.rot*=.9;drag.vel*=.94;drag.rot+=drag.vel*.15;
     root.rotation.y=drag.rot+(reduced?0:Math.sin(t*.45)*.32*sm((p-.95)/.05));
     const az=lerp(.45,0,sm(p/.9))+(1-f)*Math.sin(t*.25)*.05,el=lerp(.05,.1,f);

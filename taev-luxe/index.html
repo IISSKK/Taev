@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Taev Luxe: костюмы в Оше</title>
-<meta name="description" content="Концепт-макет сайта Taev Luxe: костюмы напрокат и на покупку в Оше. Подбор размера по меркам и 3D-сборка образа.">
+<title>Taev — костюмы для важных дней в Оше</title>
+<meta name="description" content="Концепт сайта Taev: мужские костюмы напрокат и на покупку в Оше. Подбор размера, образ для события и два магазина в городе.">
 <meta name="theme-color" content="#ebe6dc">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Prata&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* Стиль: тихая роскошь пошивочного дома. Кость, эспрессо, бутылочно-зелёный, один бронзовый акцент.
    Раскладка: слева контент, справа липкая 3D-сцена, где по ходу прокрутки собирается образ. */
@@ -388,6 +388,166 @@ em{font-style:normal;color:var(--bronze)}
   *,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important}
   .hang .sw2{animation:none}.rv{opacity:1;transform:none}
 }
+/* Редакционная система Taev: чистая сетка, тихая палитра, крупная типографика */
+:root{--bone:#f3f0e9;--bone2:#faf8f3;--stone:#d8d3ca;--ink:#1c1c19;--mute:#77736a;--green:#17221c;--green2:#26352b;--bronze:#9a8057;--bronze2:#c6ad83;--line:rgba(28,28,25,.14);--lineD:rgba(243,240,233,.18);--serif:"Cormorant Garamond","Times New Roman",serif;--sans:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;--hh:72px;--gut:clamp(24px,4.4vw,68px);--side:36vw;color-scheme:light}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--hh) + 14px)}
+body{background:var(--bone);color:var(--ink);font-size:15px;line-height:1.7}
+.eyebrow{font-size:9px;letter-spacing:.2em;color:#8b744f}
+h1,h2,h3{font-family:var(--serif);font-weight:400;letter-spacing:-.018em}
+h1{font-size:clamp(60px,7.1vw,104px)}
+h2{font-size:clamp(38px,4.3vw,64px)}
+.btn{min-height:52px;padding-inline:22px;font-size:9px;letter-spacing:.16em;border-radius:0}
+.btn:hover{transform:none;box-shadow:none}
+.btn.ghost{border-color:rgba(28,28,25,.32)}
+.hdr{height:var(--hh);grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);background:var(--bone);border-bottom:1px solid var(--line);box-shadow:none}
+.logo{font-size:25px;letter-spacing:.42em;color:var(--ink)}
+.logo small{font-size:7px;letter-spacing:.18em;color:var(--mute)}
+.nav{gap:clamp(12px,1.5vw,24px)}
+.nav a,.nav button{font-size:9px;letter-spacing:.11em;color:var(--ink);opacity:.72}
+.nav a:hover,.nav button:hover{opacity:1}
+.hdr::after{content:"";position:absolute;bottom:-1px;left:0;width:var(--read,0%);height:1px;background:var(--bronze)}
+.layout{padding-top:var(--hh);background:var(--bone)}
+@media(min-width:1100px){.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,var(--side));align-items:stretch}.side{display:block;position:sticky;top:var(--hh);grid-column:2;grid-row:1;height:calc(100vh - var(--hh));height:calc(100dvh - var(--hh));align-self:start;overflow:hidden;border-left:1px solid rgba(198,173,131,.16);background:var(--green)}main.col{grid-column:1;grid-row:1;min-width:0}}
+.side-in{position:absolute;inset:0;background:radial-gradient(ellipse at 52% 38%,#35443a 0,#25332a 45%,#17221c 88%)}
+.side-g{opacity:.18!important;background:radial-gradient(ellipse at 50% 44%,rgba(194,164,111,.18),transparent 57%)}
+.side canvas,.dock canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
+.side-fallback{position:absolute;inset:15% 8% 8%;display:grid;place-items:center;pointer-events:none}
+.side-fallback svg{height:100%;max-height:660px;width:auto;filter:drop-shadow(0 22px 24px rgba(0,0,0,.25))}
+.has3d .side-fallback{display:none}
+.cap3{left:clamp(20px,3vw,40px);right:clamp(20px,3vw,40px);bottom:25px;gap:14px;color:#f3f0e9;font-size:9px;letter-spacing:.17em}
+.cap3 .pbar{opacity:.4}.cap3 .pbar i{background:var(--bronze2)}
+.hint3{left:clamp(20px,3vw,40px);top:24px;font-size:8px;letter-spacing:.18em}
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(220px,.82fr);grid-template-rows:auto 1fr auto auto;column-gap:clamp(24px,4vw,56px);row-gap:20px;align-content:center;min-height:min(790px,calc(100svh - var(--hh)));padding-block:clamp(54px,8vh,100px);overflow:hidden}
+.hero>.eyebrow{grid-column:1/-1;grid-row:1;align-self:end}
+.hero>h1{grid-column:1;grid-row:2;align-self:end;max-width:8.1ch;font-size:clamp(54px,6.3vw,92px);line-height:.91;letter-spacing:-.045em}
+.hero h1 em{color:#90764f}
+.hero>p{grid-column:1;grid-row:3;max-width:36ch;color:#59574f;font-size:14px;line-height:1.85}
+.hero-cta{grid-column:1;grid-row:4;display:flex;gap:10px;flex-wrap:wrap}
+.hero .btn{min-height:50px}
+.hero-ph{position:relative;grid-column:2;grid-row:2/span 3;right:auto;top:auto;transform:none;width:100%;height:100%;min-height:430px;max-height:610px;aspect-ratio:4/5;align-self:center;border:0;box-shadow:none;background:#d7d2c8}
+.hero-ph>img{object-position:67% center;filter:saturate(.68) contrast(1.03);transform:none!important}
+.hero-ph::before{content:"TAEV · ОШ";position:absolute;z-index:2;right:0;top:18px;padding:8px 10px;background:var(--bone);font-size:7px;font-weight:600;letter-spacing:.18em;color:var(--ink)}
+.hero-ph::after{inset:0;background:linear-gradient(180deg,transparent 56%,rgba(16,19,16,.28));box-shadow:none}
+.hero-meta{grid-column:1/-1;grid-row:5;display:flex;gap:8px 24px;flex-wrap:wrap;margin-top:16px;padding-top:15px;border-top:1px solid var(--line);font-size:8px;letter-spacing:.13em;color:var(--mute)}
+.hero-meta span{text-transform:uppercase}
+.mf{padding-block:clamp(76px,10vw,132px);border-top:1px solid var(--line)}
+.mf p{max-width:23em;font-size:clamp(31px,4.2vw,55px);line-height:1.24}
+.mf p span{transition:opacity .25s}
+.sec{padding-block:clamp(64px,7.5vw,104px);border-top:1px solid var(--line)}
+.sec h2{margin-block:10px 14px;line-height:1.04}
+.sec .sub{max-width:58ch;font-size:13px;line-height:1.8}
+#size{background:#eeebe3}
+.smart input{height:52px;background:var(--bone2);border-color:rgba(28,28,25,.32)}
+.fld{padding:13px 0}
+.rt{background:#1d2921}
+.stories{padding-block:clamp(68px,8vw,112px);border-top:1px solid var(--line)}
+.stories-head{display:flex;justify-content:space-between;align-items:end;gap:28px;margin-bottom:26px}
+.stories-head h2{font-size:clamp(34px,4vw,54px);margin-top:8px}
+.stories-kicker{font-size:8px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);text-align:right;white-space:nowrap}
+.story-grid{display:grid;grid-template-columns:1.18fr .91fr .91fr;gap:10px}
+.story{position:relative;aspect-ratio:4/5;min-width:0;overflow:hidden;background:#d8d3ca}
+.story-main{min-height:0;aspect-ratio:4/5}
+.story img{width:100%;height:100%;display:block;object-fit:cover;filter:saturate(.62) contrast(1.03);transition:transform .8s ease,filter .5s}
+.story-main img{object-position:53% 46%}.story:nth-child(2) img{object-position:center}.story:nth-child(3) img{object-position:center}
+.story:hover img{transform:scale(1.025);filter:saturate(.75) contrast(1.03)}
+.story::after{content:"";position:absolute;inset:55% 0 0;background:linear-gradient(transparent,rgba(13,16,13,.55));pointer-events:none}
+.story figcaption{position:absolute;z-index:1;left:17px;right:14px;bottom:15px;color:#fff;font-size:8px;font-weight:600;letter-spacing:.16em;text-transform:uppercase}
+.stories-note{margin-top:12px;font-size:9px;color:var(--mute);letter-spacing:.04em}
+.head{align-items:end;margin-bottom:28px}.head .sub{margin-top:12px}
+.grid{gap:30px 16px}.pc{transition:none}.pc:hover{transform:none}
+.pc .ph{aspect-ratio:4/5;background:#e3dfd6}.pc .ph>img{filter:saturate(.65) contrast(1.03)}
+.pc:hover .ph>img{transform:scale(1.025);filter:saturate(.75) contrast(1.03)}
+.pc .tag{left:10px;bottom:10px;padding:7px 9px;font-size:7px;letter-spacing:.12em}
+.pc .cap{gap:4px;padding-top:11px}.pc .nm{font-size:25px;line-height:1.05}.pc .st{font-size:8px;letter-spacing:.15em}.pc .pr{font-size:13px}.pc .dots{margin-top:5px}
+.heart{right:8px;top:8px;width:34px;height:34px;background:rgba(250,248,243,.88)}
+.branch-choice{display:grid;grid-template-columns:minmax(180px,.42fr) minmax(220px,.7fr) minmax(0,1.6fr);gap:14px;align-items:center;margin:0 0 24px;padding:14px 0;border-block:1px solid var(--line)}
+.branch-choice label,.branch-pick span{font-size:8px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+.branch-choice select,.branch-pick select,.item-branch select{height:44px;padding:0 12px;border:1px solid rgba(28,28,25,.3);background:transparent;color:var(--ink);font:inherit;font-size:12px;border-radius:0}
+.branch-choice p{font-size:11px;color:var(--mute);line-height:1.5}
+.steps{border-top-color:var(--line)}.steps>div{padding-top:24px}.steps .n{font-size:36px;color:#9a8057}.steps h3{font-size:26px}.steps p{font-size:12px;line-height:1.8}
+#look{background:#19241d;color:var(--bone);border-top-color:#19241d}#look .sub{color:rgba(243,240,233,.64)}.lk{gap:26px}
+.lk-stage{background:radial-gradient(ellipse at 50% 38%,#35443a 0,#26352b 47%,#17221c 90%);border:1px solid rgba(198,173,131,.16)}
+.lk-tabs button{font-size:8px;letter-spacing:.14em}.lrow{padding-block:14px}.lrow .lb{font-size:8px;letter-spacing:.17em}.lsum{padding-block:18px 14px}.lsum b{font-size:36px}
+#visit{background:#19241d;color:var(--bone);border-top-color:rgba(243,240,233,.16)!important}
+#visit .vgrid{grid-template-columns:minmax(240px,.8fr) minmax(0,1.2fr);gap:clamp(28px,4vw,58px);align-items:center}
+#visit .vph{aspect-ratio:4/5;max-height:620px;border:0;background:#d0cbc2}#visit .vph>img{filter:saturate(.55) contrast(1.02);object-position:center}
+#visit .eyebrow{color:var(--bronze2)}#visit h2{font-size:clamp(38px,4vw,58px)}.visit-copy>.sub{margin-bottom:24px;max-width:50ch}
+.branch-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.branch-card{min-height:190px;padding:18px 16px 14px;border:1px solid rgba(243,240,233,.2);background:transparent;border-radius:0;display:flex;flex-direction:column;transition:border-color .25s}
+.branch-card:hover{border-color:rgba(198,173,131,.6);background:transparent;transform:none}.branch-no{font-size:7px;letter-spacing:.17em;color:var(--bronze2)}
+.branch-card h3{font-size:clamp(22px,2.2vw,30px);margin-top:12px}.branch-card p{font-size:10px;line-height:1.7;color:rgba(243,240,233,.66);margin-top:8px}
+.branch-foot{margin-top:auto;padding-top:14px;border-top:1px solid rgba(243,240,233,.17)}.branch-rate{font-size:9px;color:var(--bronze2)}.branch-rate b{font-size:13px}.branch-rate small{font-size:8px}.branch-link{font-size:8px;letter-spacing:.12em}
+.visit-extra{margin-top:15px}.visit-extra .link{color:rgba(243,240,233,.68)}.branch-pick{display:grid;gap:5px}.item-branch{display:grid;gap:7px}.item-branch select{width:100%;padding:0 12px;border:1px solid rgba(28,28,25,.3);background:transparent;color:var(--ink);font:inherit;font-size:12px;border-radius:0}.d-foot input{background:var(--bone2);border-color:rgba(28,28,25,.3)}
+.foot{padding-block:18px;border-top:1px solid var(--line);background:#ece9e1;color:#69665f;font-size:9px;line-height:1.6}
+.rv{transform:translateY(12px);transition:opacity .55s ease,transform .55s ease}.rv.in{transform:none}
+@media(max-width:1099px){:root{--hh:64px;--side:36vw}.layout{display:block}.side,.has3d .side{display:none}.hero{min-height:0;padding-block:66px 48px;grid-template-columns:minmax(0,1.05fr) minmax(205px,.82fr)}.hero>h1{font-size:clamp(52px,7vw,78px)}.hero-ph{min-height:380px;max-height:500px}.hero-meta{gap:8px 15px}.nav{gap:12px}.nav a,.nav button{font-size:8px}}
+@media(max-width:760px){.hdr{grid-template-columns:1fr auto 1fr}.logo{font-size:22px}.nav{display:none}.burger{display:grid}.hero{padding-block:46px 36px;grid-template-columns:1fr;grid-template-rows:auto auto auto auto auto;gap:16px}.hero>.eyebrow{grid-column:1;grid-row:1}.hero>h1{grid-column:1;grid-row:2;max-width:8ch;font-size:clamp(52px,13vw,76px)}.hero>p{grid-column:1;grid-row:3;max-width:40ch;font-size:13px}.hero-cta{grid-column:1;grid-row:4}.hero-ph{grid-column:1;grid-row:5;min-height:0;height:auto;max-height:none;aspect-ratio:4/4.5;margin-top:6px}.hero-meta{grid-column:1;grid-row:6;margin-top:5px}.stories-head{align-items:start;flex-direction:column}.stories-kicker{text-align:left}.story-grid{grid-template-columns:1.1fr .9fr;gap:8px}.story-main{grid-column:1;grid-row:span 2;aspect-ratio:auto}.story:not(.story-main){aspect-ratio:4/5}.story figcaption{left:10px;bottom:10px;font-size:7px}.branch-choice{grid-template-columns:1fr 1fr;gap:8px 12px}.branch-choice p{grid-column:1/-1}.branch-grid{grid-template-columns:1fr}.branch-card{min-height:165px}#visit .vgrid{grid-template-columns:1fr;gap:25px}#visit .vph{aspect-ratio:16/9;max-height:none}.sec{padding-block:58px}.stories{padding-block:58px}.mf{padding-block:68px}.mf p{font-size:clamp(30px,8vw,43px)}}
+@media(max-width:430px){.hero-cta .btn{flex:1;padding-inline:10px;font-size:8px}.hero-meta{font-size:7px}.story-grid{grid-template-columns:1fr 1fr}.story-main{grid-column:1/-1;grid-row:auto;aspect-ratio:5/4}.story-main img{object-position:50% 38%}.stories-kicker{white-space:normal}.branch-choice{grid-template-columns:1fr}.branch-choice p{grid-column:1}}
+@media(prefers-reduced-motion:reduce){.rv{opacity:1;transform:none}}
+
+
+/* Мерки: восстановлена компактная раскладка из первой версии и добавлен точный шаг */
+@media(min-width:980px){.sz-grid{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,4vw,56px);align-items:start}}
+@media(min-width:980px) and (max-width:1399px){.rt{grid-template-columns:minmax(100px,3fr) minmax(0,5fr);gap:12px;padding:clamp(16px,2vw,26px)}.rt .fig svg{max-height:300px}.res-big .v{font-size:clamp(48px,5vw,66px)}.rl{font-size:12px}}
+.fld input[type=number]{font-size:46px;min-width:62px}
+.measure-control{gap:7px}
+.measure-step{width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);font-size:16px;line-height:1;color:var(--mute);transition:color .2s,border-color .2s,background .2s}
+.measure-step:hover{color:var(--ink);border-color:var(--ink);background:rgba(28,28,25,.04)}
+#size .sub{margin-bottom:26px!important}
+@media(max-width:979px){.sz-grid{grid-template-columns:1fr;gap:24px}.rt{grid-template-columns:minmax(110px,.7fr) minmax(0,1fr);gap:14px}}
+@media(max-width:430px){.measure-step{width:30px;height:30px}.fld input[type=number]{font-size:40px;min-width:56px}.rt{grid-template-columns:minmax(95px,.65fr) minmax(0,1fr);gap:10px;padding:15px}.res-big .v{font-size:48px}.rl{font-size:12px}}
+
+/* Общая сквозная сцена: настоящий 3D-фон под всеми разделами, без отдельной колонки */
+body{isolation:isolate}
+.hdr{position:sticky;top:0;z-index:40}
+.layout{position:relative;z-index:1;display:block!important;padding-top:0;background:transparent!important;overflow:clip}
+main.col{position:relative;z-index:1;width:100%;min-width:0}
+.side,.has3d .side{display:block!important;position:fixed;inset:var(--hh) 0 0;width:100vw;height:calc(100dvh - var(--hh));z-index:0;overflow:hidden;border:0;background:transparent;pointer-events:none}
+.side-in{position:absolute;inset:0;background:transparent}
+.side-in::after{display:none}
+.side-g{display:none}
+.side canvas{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:.84;pointer-events:none;touch-action:pan-y}
+.side-fallback{opacity:.18}
+.has3d .side-fallback{display:none}
+.hint3,.cap3{position:absolute;z-index:4;opacity:0;pointer-events:none}
+.cap3{left:auto;right:var(--gut);bottom:20px;width:min(240px,32vw);color:rgba(28,28,25,.55)}
+.cap3.lt{opacity:.76}
+.cap3 .pbar{background:rgba(28,28,25,.12)}
+.cap3 .pbar i{background:var(--bronze)}
+.cap3.lt{color:rgba(243,240,233,.68)}
+.cap3.lt .pbar{background:rgba(243,240,233,.22)}
+.cap3.lt .pbar i{background:var(--bronze2)}
+.hint3.on{opacity:.7;right:var(--gut);left:auto;top:calc(var(--hh) + 18px);color:var(--bone);background:rgba(28,28,25,.55);padding:8px 11px}
+.hero,.mf,.stories,.sec,.foot,.big{position:relative;z-index:1}
+.hero{background:transparent}
+#size{background:rgba(238,235,227,.91)}
+#look{background-color:rgba(25,36,29,.97)}
+#visit{background-color:rgba(25,36,29,.94)}
+.foot{background:rgba(236,233,225,.94)}
+#look{position:relative;overflow:hidden}
+.lk{position:relative;z-index:1;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);align-items:center;min-height:min(700px,78vh)}
+.lk-stage{grid-column:1;grid-row:1;position:relative;display:block;align-self:stretch;min-height:min(680px,76vh);padding:0;overflow:hidden;border:1px solid rgba(198,173,131,.34);background:radial-gradient(ellipse at 52% 36%,#435449 0,#26362c 48%,#111b15 100%);box-shadow:0 24px 70px rgba(0,0,0,.22)}
+.has3d .lk-stage{display:block!important}
+.lk-stage::after{content:"TAEV · ATELIER";position:absolute;right:20px;top:18px;color:rgba(243,240,233,.56);font-size:8px;letter-spacing:.22em;pointer-events:none}
+.lk-stage .dock{display:none;position:absolute;inset:0;width:100%;height:100%;min-height:0}
+.lk-stage .dock canvas{pointer-events:none;touch-action:pan-y;cursor:grab}
+.lk-stage .lk-tabs{position:absolute;z-index:3;left:18px;right:18px;top:18px;width:max-content}
+.lk-stage .lk-note{position:absolute;z-index:3;bottom:16px;left:18px;right:18px;color:rgba(243,240,233,.6);text-align:left;font-size:9px;letter-spacing:.14em;text-transform:uppercase;pointer-events:none}
+.lk>div:last-child{grid-column:2;grid-row:1;position:relative;z-index:4;max-width:100%}
+.lk-stage .lk-man{position:absolute;inset:10% 5% 4%;display:grid;place-items:center}
+.lk-stage .lk-man svg{height:100%;max-height:600px;width:auto}
+.has3d .lk-stage .lk-man{display:none}
+.has3d .lk-stage.active .dock{display:block}
+.side.away{opacity:0!important;visibility:hidden}
+.side canvas{transition:opacity .45s ease}
+@media(max-width:1099px){.side,.has3d .side{display:block!important}.hero{min-height:0}.cap3{right:18px;width:min(180px,38vw)}}
+@media(max-width:760px){.side,.has3d .side{inset:var(--hh) 0 0;height:calc(100dvh - var(--hh))}.side canvas{opacity:.48}.hero{background:transparent}.lk{grid-template-columns:1fr;min-height:0;gap:26px}.lk-stage{grid-column:1;grid-row:1;min-height:clamp(390px,115vw,560px)}.lk>div:last-child{grid-column:1;grid-row:2;max-width:100%}.lk-stage .lk-tabs{left:12px;right:12px;top:12px}.lk-stage .lk-note{left:12px;right:12px;bottom:11px}.cap3{display:none}.hint3.on{top:auto;bottom:14px;right:12px;font-size:7px}}
+@media(prefers-reduced-motion:reduce){.side canvas{opacity:.2}}
+
+/* Едва заметное движение света подчёркивает сцену; ткань и детали движутся в 3D-сборке */
+.side-g{opacity:0;background:radial-gradient(ellipse at 50% 42%,rgba(194,164,111,.2),transparent 60%);transition:opacity .6s ease}
+.side-in::after{content:"";position:absolute;inset:-30% auto -30% -90%;width:54%;z-index:2;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(226,207,171,.065),transparent);transform:rotate(13deg);animation:atelierLight 12s ease-in-out infinite}
+@keyframes atelierLight{0%,18%{transform:translateX(0) rotate(13deg)}68%,100%{transform:translateX(390%) rotate(13deg)}}
 </style>
 </head>
 <body>
@@ -412,7 +572,7 @@ em{font-style:normal;color:var(--bronze)}
       <a href="#size">Размер</a><a href="#catalog">Каталог</a><a href="#look">Образ</a><button type="button" id="navFit">Примерочная</button><a href="#visit">Адрес</a>
     </nav>
   </div>
-  <a class="logo" href="#top" aria-label="Taev Luxe">TAEV<small>LUXE · ОШ</small></a>
+  <a class="logo" href="#top" aria-label="Taev">TAEV<small>МУЖСКИЕ КОСТЮМЫ · ОШ</small></a>
   <div class="tools">
     <button class="ibtn" id="favBtn" type="button" aria-label="Избранное"><svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg><span class="cnt" id="favCnt" data-n="0">0</span></button>
     <button class="ibtn" id="cartBtn" type="button" aria-label="Заявка"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span class="cnt" id="cartCnt" data-n="0">0</span></button>
@@ -422,21 +582,32 @@ em{font-style:normal;color:var(--bronze)}
 <div class="layout" id="top">
 <main class="col">
   <!-- ГЕРОЙ -->
-  <section class="hero wrap">
-    <span class="eyebrow">Прокат и покупка · Ош</span>
-    <h1>Костюм, собранный <em>по вам</em></h1>
-    <p>Классика, тройки и комбинированные костюмы на свадьбу, выпускной и важные встречи. Листайте вниз: образ соберётся на манекене по ходу страницы.</p>
-    <div class="hero-cta"><a class="btn" href="#size">Подобрать размер</a><a class="btn ghost" href="#catalog">Каталог</a></div>
+  <section class="hero wrap" id="hero">
+    <span class="eyebrow">Костюмы для важных дней · Ош</span>
+    <h1>Костюм для<br><em>важного дня.</em></h1>
+    <p>Taev помогает выбрать мужской костюм для свадьбы, выпускного и деловой встречи — с примеркой и подгонкой по фигуре.</p>
+    <div class="hero-cta"><a class="btn" href="#catalog">Каталог костюмов</a><a class="btn ghost" href="#visit">Адреса магазинов</a></div>
     <div class="ph hero-ph" id="heroPh"></div>
-    <div class="hero-meta"><span><b>4,7</b> · 52 оценки в 2ГИС</span><span>Навои, 34 · 1 этаж</span><span class="statusv"><i id="dot1"></i><b id="status1"></b></span></div>
+    <div class="hero-meta"><span>Прокат и продажа</span><span>Свадьба · выпускной · деловой стиль</span><span>Два магазина в Оше</span><span class="statusv"><i id="dot1"></i><b id="status1"></b></span></div>
   </section>
 
   <!-- МАНИФЕСТ -->
   <section class="mf wrap" id="mf">
-    <span class="eyebrow">Taev Luxe</span>
-    <p id="mfText">Мы не продаём размеры, мы подбираем посадку. Костюм на один вечер или на много лет: введите рост, грудь и талию, и вы выйдете так, будто его шили на вас.</p>
+    <span class="eyebrow">Taev · Ош</span>
+    <p id="mfText">Не нужно разбираться в фасонах в одиночку. Расскажите, куда собираетесь, укажите мерки — Taev поможет найти подходящий костюм и подготовит его к примерке.</p>
   </section>
 
+
+  <!-- РЕАЛЬНЫЕ ОБРАЗЫ -->
+  <section class="stories wrap" id="stories" aria-labelledby="storiesTitle">
+    <div class="stories-head rv"><div><span class="eyebrow">Галерея Taev</span><h2 id="storiesTitle">Образы для <em>ваших событий</em></h2></div><p class="stories-kicker">Свадьба / Выпускной / Встреча</p></div>
+    <div class="story-grid">
+      <figure class="story story-main rv"><img src="img/suit-6.jpg" alt="Двое мужчин в серых костюмах, один с букетом цветов"><figcaption><span>Свадебная церемония</span></figcaption></figure>
+      <figure class="story rv"><img src="img/suit-5.jpg" alt="Двое мужчин в костюмах у входа в здание"><figcaption><span>Классический образ</span></figcaption></figure>
+      <figure class="story rv"><img src="img/suit-8.jpg" alt="Компания друзей в классических костюмах"><figcaption><span>Выпускной вечер</span></figcaption></figure>
+    </div>
+    <p class="stories-note rv">Фотографии из галереи Taev</p>
+  </section>
   <!-- РАЗМЕР -->
   <section class="sec wrap" id="size">
     <span class="eyebrow rv">Подбор размера</span>
@@ -446,12 +617,12 @@ em{font-style:normal;color:var(--bronze)}
       <div>
         <div class="smart">
           <label class="lbl2" for="smart">Мерки одной строкой</label>
-          <input id="smart" type="text" autocomplete="off" placeholder="рост 182 грудь 102 талия 88">
+          <input id="smart" type="text" inputmode="text" autocomplete="off" placeholder="Например: 182 102 88">
           <div class="ex" id="smartEx"></div>
         </div>
-        <div class="fld"><label class="lbl2" for="nh">Рост</label><div class="num"><input id="nh" type="number" min="150" max="210" value="180"><span class="u">см</span></div><input id="rh" type="range" min="150" max="210" value="180" aria-label="Рост"><small>Без обуви, стоя ровно.</small></div>
-        <div class="fld"><label class="lbl2" for="nc">Обхват груди</label><div class="num"><input id="nc" type="number" min="80" max="140" value="100"><span class="u">см</span></div><input id="rc" type="range" min="80" max="140" value="100" aria-label="Обхват груди"><small>По самым выступающим точкам, лента ровно под подмышками.</small></div>
-        <div class="fld"><label class="lbl2" for="nw">Обхват талии</label><div class="num"><input id="nw" type="number" min="60" max="130" value="86"><span class="u">см</span></div><input id="rw" type="range" min="60" max="130" value="86" aria-label="Обхват талии"><small>На уровне пупка, не втягивая живот.</small></div>
+        <div class="fld"><label class="lbl2" for="nh">Рост</label><div class="num measure-control"><button class="measure-step" type="button" data-metric="h" data-step="-1" aria-label="Уменьшить рост на 1 см">−</button><input id="nh" type="number" inputmode="numeric" step="1" min="150" max="210" value="180"><span class="u">см</span><button class="measure-step" type="button" data-metric="h" data-step="1" aria-label="Увеличить рост на 1 см">+</button></div><input id="rh" type="range" min="150" max="210" value="180" aria-label="Рост"><small>Без обуви, стоя ровно.</small></div>
+        <div class="fld"><label class="lbl2" for="nc">Обхват груди</label><div class="num measure-control"><button class="measure-step" type="button" data-metric="c" data-step="-1" aria-label="Уменьшить обхват груди на 1 см">−</button><input id="nc" type="number" inputmode="numeric" step="1" min="80" max="140" value="100"><span class="u">см</span><button class="measure-step" type="button" data-metric="c" data-step="1" aria-label="Увеличить обхват груди на 1 см">+</button></div><input id="rc" type="range" min="80" max="140" value="100" aria-label="Обхват груди"><small>По самым выступающим точкам, лента ровно под подмышками.</small></div>
+        <div class="fld"><label class="lbl2" for="nw">Обхват талии</label><div class="num measure-control"><button class="measure-step" type="button" data-metric="w" data-step="-1" aria-label="Уменьшить обхват талии на 1 см">−</button><input id="nw" type="number" inputmode="numeric" step="1" min="60" max="130" value="86"><span class="u">см</span><button class="measure-step" type="button" data-metric="w" data-step="1" aria-label="Увеличить обхват талии на 1 см">+</button></div><input id="rw" type="range" min="60" max="130" value="86" aria-label="Обхват талии"><small>На уровне пупка, не втягивая живот.</small></div>
         <div class="pref"><span class="lbl2">Как носить</span>
           <div class="seg" id="prefSeg" role="group" aria-label="Посадка"><button type="button" data-p="slim" aria-pressed="false">Приталенно</button><button type="button" data-p="classic" aria-pressed="true">Классика</button><button type="button" data-p="free" aria-pressed="false">Свободно</button></div>
         </div>
@@ -471,7 +642,7 @@ em{font-style:normal;color:var(--bronze)}
       <button class="tgl" type="button" id="mineTgl" aria-pressed="false"><i></i><span id="mineLbl">Только мой размер</span></button>
       <button class="tgl" type="button" id="favTgl" aria-pressed="false"><i></i>Избранное</button>
     </div>
-    <div class="grid" id="grid"></div>
+    <div class="branch-choice"><label for="catalogBranch">Магазин для примерки</label><select id="catalogBranch"><option value="ул. Алишера Навои, 34">Навои, 34</option><option value="ул. Аскар Шакирова, 248/1">Аскар Шакиров, 248/1</option></select><p>Ассортимент и размеры в магазинах различаются. Наличие показано в макете для выбранного филиала и требует подтверждения.</p></div><div class="grid" id="grid"></div>
   </section>
 
   <!-- ШАГИ -->
@@ -481,7 +652,7 @@ em{font-style:normal;color:var(--bronze)}
     <div class="steps">
       <div class="rv"><span class="n">I</span><h3>Введите мерки</h3><p>Рост, грудь и талия. Пиджак и брюки считаются отдельно, потому что у многих фигура не совпадает со стандартным комплектом.</p></div>
       <div class="rv"><span class="n">II</span><h3>Выберите дату</h3><p>Для проката укажите день события. Мы покажем, свободен ли костюм в вашем размере, и предложим ближайший свободный день.</p></div>
-      <div class="rv"><span class="n">III</span><h3>Примерьте и заберите</h3><p>Заявка уходит в магазин на Навои, 34. Приходите в удобное время, подгоним длину рукавов и брюк.</p></div>
+      <div class="rv"><span class="n">III</span><h3>Примерьте и заберите</h3><p>Выберите удобный магазин Taev в Оше. На примерке поможем завершить образ и уточним посадку.</p></div>
     </div>
   </section>
 
@@ -511,28 +682,40 @@ em{font-style:normal;color:var(--bronze)}
   <section class="sec dark wrap" id="visit" style="border-top:1px solid var(--lineD)">
     <div class="vgrid">
       <div class="vph ph rv" id="vph"></div>
-      <div>
-        <span class="eyebrow rv">Как добраться</span>
-        <h2 class="rv">Два магазина <em>в Оше</em></h2>
-        <div class="br"><b>ул. Алишера Навои, 34</b><span>1 этаж · ежедневно 09:00–20:00</span></div>
-        <div class="br"><b>ул. Аскар Шакиров, 248/1</b><span>Часы работы уточните в 2ГИС</span></div>
-        <div class="rate"><span class="n">4,7</span><div><div style="letter-spacing:.3em;color:var(--bronze2)">★★★★★</div><div style="font-size:14px">52 оценки в 2ГИС, филиал на Навои</div></div></div>
-        <div class="vcta"><a class="btn" target="_blank" rel="noopener" href="https://2gis.kg/osh/search/%D0%A2%D0%B0%D0%B5%D0%B2/firm/70000001034845116/72.800355%2C40.537693">Маршрут в 2ГИС</a><button class="btn ghost" type="button" id="visitTable">Таблица размеров</button></div>
-        <span class="statusv"><i id="dot2"></i><span id="status2"></span></span>
+      <div class="visit-copy">
+        <span class="eyebrow rv">Taev рядом</span>
+        <h2 class="rv">Два магазина<br><em>в Оше</em></h2>
+        <p class="sub rv">Наличие моделей и размеров различается. Выберите филиал, чтобы уточнить ассортимент перед визитом.</p>
+        <div class="branch-grid">
+          <article class="branch-card rv">
+            <span class="branch-no">01 · ЦЕНТР</span>
+            <h3>Навои, 34</h3>
+            <p>ул. Алишера Навои, 34<br>1 этаж · ежедневно, 09:00–20:00</p>
+            <div class="branch-foot"><span class="branch-rate"><b>4,7</b> ★★★★★ <small>52 оценки</small></span><a class="branch-link" target="_blank" rel="noopener" href="https://2gis.kg/osh/search/%D0%A2%D0%B0%D0%B5%D0%B2/firm/70000001034845116/72.800355%2C40.537693">Маршрут ↗</a></div>
+          </article>
+          <article class="branch-card rv">
+            <span class="branch-no">02 · ШАКИРОВА</span>
+            <h3>Аскар Шакиров, 248/1</h3>
+            <p>ул. Аскар Шакиров, 248/1<br>Часы работы — в 2ГИС</p>
+            <div class="branch-foot"><span class="branch-rate branch-info">Второй магазин Taev</span><a class="branch-link" target="_blank" rel="noopener" href="https://2gis.kg/osh/search/%D0%90%D1%81%D0%BA%D0%B0%D1%80%20%D0%A8%D0%B0%D0%BA%D0%B8%D1%80%D0%BE%D0%B2%D0%B0%2C%20248%2F1">Маршрут ↗</a></div>
+          </article>
+        </div>
+        <div class="visit-extra"><span class="statusv"><i id="dot2"></i><span id="status2"></span></span><button class="link" type="button" id="visitTable">Таблица размеров</button></div>
       </div>
     </div>
   </section>
 </main>
 
-<!-- 3D-сцена: справа на компьютере, мини-окно на телефоне -->
+</div>
+
+<!-- Единая прозрачная 3D-сцена проходит фоном через всю страницу -->
 <aside class="side" id="side" aria-label="3D-манекен">
-  <div class="side-in" id="sideIn"><div class="side-g" id="sideG"></div><canvas id="c3" aria-label="3D-сборка образа"></canvas></div>
+  <div class="side-in" id="sideIn"><div class="side-g" id="sideG"></div><div id="sideFallback" class="side-fallback" aria-hidden="true"></div><canvas id="c3" aria-label="3D-сборка образа"></canvas></div>
   <span class="hint3" id="hint3">Потяните, чтобы повернуть</span>
   <div class="cap3" id="cap3"><span class="no" id="capNo">01 / 06</span><span id="capT">Галстук</span><span class="pbar"><i></i></span></div>
 </aside>
-</div>
 <div class="big" aria-hidden="true">TAEV</div>
-<footer class="foot"><span>Taev Luxe · Ош · концепт-макет, не официальный сайт магазина</span><span>Фото костюмов, адреса, рейтинг и цены проката из 2ГИС. Цены покупки и наличие в макете являются примерами.</span></footer>
+<footer class="foot"><span>Taev · Ош · концепт-макет сайта магазина</span><span>Демонстрационный макет. Ассортимент и наличие уточняются отдельно для каждого магазина.</span></footer>
 
 <!-- Примерочная -->
 <div class="ov" id="fit" role="dialog" aria-modal="true" aria-label="Примерочная">
@@ -559,7 +742,7 @@ em{font-style:normal;color:var(--bronze)}
         <div class="seg" id="iMode" role="group" aria-label="Прокат или покупка"><button type="button" data-m="rent" aria-pressed="true">Прокат</button><button type="button" data-m="buy" aria-pressed="false">Покупка</button></div>
         <div class="pbig" id="iPrice"></div>
         <div><span class="lbl2">Цвет</span><div class="sws" id="iSws" role="radiogroup" aria-label="Цвет" style="margin-top:12px"></div></div>
-        <div><span class="lbl2">Размер</span><div class="sizes" id="iSizes" role="radiogroup" aria-label="Размер" style="margin-top:12px"></div><p class="note" id="iSizeNote" style="margin-top:10px"></p></div>
+        <div class="item-branch"><label class="lbl2" for="iBranch">Магазин для примерки</label><select id="iBranch"><option value="ул. Алишера Навои, 34">Навои, 34</option><option value="ул. Аскар Шакирова, 248/1">Аскар Шакиров, 248/1</option></select></div><div><span class="lbl2">Размер</span><div class="sizes" id="iSizes" role="radiogroup" aria-label="Размер" style="margin-top:12px"></div><p class="note" id="iSizeNote" style="margin-top:10px"></p></div>
         <div class="dt" id="iDate"><label class="lbl2" for="iDay">Дата события</label><input type="date" id="iDay"><div class="dstat" id="iDstat"></div></div>
         <div class="cta2"><button class="btn ghost" type="button" id="iAdd">В заявку</button><button class="btn" type="button" id="iBuy">Заказать сразу</button></div>
         <button class="link" type="button" id="iTry" style="justify-self:start">Примерить на 3D-манекене →</button>
@@ -577,7 +760,7 @@ em{font-style:normal;color:var(--bronze)}
     <div class="d-body" id="cartBody"></div>
     <div class="d-foot" id="cartFoot">
       <div class="sum"><span>Итого</span><b id="cartTotal">0 сом</b></div>
-      <input id="cName" type="text" placeholder="Ваше имя" autocomplete="name" aria-label="Ваше имя">
+      <label class="branch-pick" for="cBranch"><span>Магазин для примерки</span><select id="cBranch"><option value="ул. Алишера Навои, 34">Навои, 34</option><option value="ул. Аскар Шакирова, 248/1">Аскар Шакиров, 248/1</option></select></label><input id="cName" type="text" placeholder="Ваше имя" autocomplete="name" aria-label="Ваше имя">
       <button class="btn" type="button" id="mkBtn">Сформировать заявку</button>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span class="note">Заявка сохранится на этом устройстве.</span><button class="link" type="button" id="clearBtn">Очистить</button></div>
     </div>
@@ -651,6 +834,8 @@ const SUITS=[
  {id:7,name:'Синяя клетка',tags:['Выпускной','Вечер'],fabric:'Комбинированный: пиджак в клетку, жилет бордо, чёрные брюки',pat:'check',colors:['bluecheck'],trouser:'black',rent:1800,buy:16800,stock:S('46:0 48:1 50:2 52:1 54:1 56:0 58:0')},
  {id:8,name:'Нуар',tags:['Выпускной','Деловой'],fabric:'Чёрный однотонный, универсальный',pat:'solid',colors:['black','navy'],rent:1500,buy:12900,stock:S('46:2 48:3 50:4 52:3 54:2 56:1 58:1')}
 ];
+const NAVOI='ул. Алишера Навои, 34', SHAKIROV='ул. Аскар Шакирова, 248/1';
+function branchStock(i,size,branch=st.branch){const n=i.stock[size]||0;if(n<=0)return 0;if(n===1)return ((i.id+size+(branch===NAVOI?0:1))%2===0)?1:0;const a=Math.ceil(n/2);return branch===NAVOI?a:n-a}
 const STYLES=['Все','Свадьба','Выпускной','Деловой','Вечер'];
 const FEATURED=[2,3,1,7,4];
 const LOOKS=[
@@ -689,9 +874,13 @@ const st={
   favs:new Set(saved.favs||[]),
   cart:(saved.cart||[]).filter(l=>byId(l.id)),
   mode:saved.mode||'rent',style:'Все',onlyMine:false,onlyFav:false,
-  event:saved.event&&saved.event>=TODAY?saved.event:addDays(TODAY,14),chosen:{}
+  event:saved.event&&saved.event>=TODAY?saved.event:addDays(TODAY,14),branch:saved.branch||"ул. Алишера Навои, 34",chosen:{}
 };
-const persist=()=>store.set('taevluxe_v3',{m:st.m,favs:[...st.favs],cart:st.cart,mode:st.mode,event:st.event});
+const persist=()=>store.set('taevluxe_v3',{m:st.m,favs:[...st.favs],cart:st.cart,mode:st.mode,event:st.event,branch:st.branch});
+$('#catalogBranch').value=st.branch;$('#cBranch').value=st.branch;
+$('#catalogBranch').addEventListener('change',e=>setBranch(e.target.value));
+$('#cBranch').addEventListener('change',e=>setBranch(e.target.value));$('#iBranch').addEventListener('change',e=>setBranch(e.target.value));
+function setBranch(value){st.branch=value;$('#catalogBranch').value=value;$('#cBranch').value=value;$('#iBranch').value=value;persist();renderGrid();if(cur){const avail=SIZES.filter(z=>branchStock(cur.item,z)>0);if(!branchStock(cur.item,cur.size))cur.size=avail.includes(mySize())?mySize():(avail[0]||mySize());renderItem()}renderLookPanel()}
 
 /* ============================ РИСУНОК КОСТЮМА (запасной вариант без фото и для других цветов) ============================ */
 const BODY='M84 24 L58 34 C44 38 34 52 30 78 L22 166 L43 171 L54 110 L56 196 C80 204 120 204 144 196 L146 110 L157 171 L178 166 L170 78 C166 52 156 38 142 34 L116 24 C110 36 90 36 84 24 Z';
@@ -741,7 +930,7 @@ function calc(m){
   const drop=j-t,diff=m.c-m.w;
   const len=m.h<170?'Короткий':m.h<=182?'Стандарт':'Длинный';
   const fit=diff>=17?'приталенный':diff>=10?'классический':'свободный';
-  return {j,t,len,fit,split:Math.abs(drop-6)>=4,avail:SUITS.filter(i=>i.stock[j]>0).length};
+  return {j,t,len,fit,split:Math.abs(drop-6)>=4,avail:SUITS.filter(i=>branchStock(i,j)>0).length};
 }
 function figSVG(m){
   const cx=130,s=cl(38+(m.c-100)*.34,30,52),cw=cl(30+(m.c-100)*.55,22,46),ww=cl(24+(m.w-86)*.5,18,42),hw=ww+8;
@@ -781,6 +970,7 @@ function parseSmart(s){
   return out;
 }
 $('#smart').addEventListener('input',e=>{const p=parseSmart(e.target.value);if(Object.keys(p).length)setMeasure(p)});
+$('#size').addEventListener('click',e=>{const b=e.target.closest('[data-metric]');if(!b)return;const k=b.dataset.metric;setMeasure({[k]:st.m[k]+Number(b.dataset.step)})});
 ['h','c','w'].forEach(k=>{
   $('#n'+k).addEventListener('input',e=>{const v=+e.target.value;if(v>=+e.target.min&&v<=+e.target.max)setMeasure({[k]:v})});
   $('#n'+k).addEventListener('change',e=>{setMeasure({[k]:+e.target.value||st.m[k]});e.target.value=st.m[k]});
@@ -802,9 +992,9 @@ const price=i=>st.mode==='rent'?i.rent:i.buy;
 function renderStyleSeg(){$('#styleSeg').innerHTML=STYLES.map(s=>`<button type="button" data-s="${s}" aria-pressed="${s===st.style}">${s}</button>`).join('')}
 function renderGrid(){
   const ms=mySize();
-  const list=SUITS.filter(i=>(st.style==='Все'||i.tags.includes(st.style))&&(!st.onlyMine||i.stock[ms]>0)&&(!st.onlyFav||st.favs.has(i.id)));
-  $('#grid').innerHTML=list.length?list.map(i=>{const ok=i.stock[ms]>0;
-    return `<div class="pc"><button type="button" class="open" data-open="${i.id}"><div class="ph">${photoHTML(photoOf(i),svgSuit(i,i.colors[0]))}<span class="tag ${ok?'':'no'}">${ok?`Размер ${ms} в наличии`:`Размер ${ms} под заказ`}</span></div>
+  const list=SUITS.filter(i=>(st.style==='Все'||i.tags.includes(st.style))&&(!st.onlyMine||branchStock(i,ms)>0)&&(!st.onlyFav||st.favs.has(i.id)));
+  $('#grid').innerHTML=list.length?list.map(i=>{const here=branchStock(i,ms),there=branchStock(i,ms,st.branch===NAVOI?SHAKIROV:NAVOI);const ok=here>0;
+    return `<div class="pc"><button type="button" class="open" data-open="${i.id}"><div class="ph">${photoHTML(photoOf(i),svgSuit(i,i.colors[0]))}<span class="tag ${ok?'':'no'}">${ok?`Размер ${ms} · в выбранном магазине`:there?`Проверить второй магазин`:`Уточнить наличие`}</span></div>
     <div class="cap"><span class="st">${i.tags.join(' · ')}</span><div class="nm">${i.name}</div><div class="pr">${money(price(i))}${st.mode==='rent'?' <s>в сутки</s>':''}</div>
     <div class="dots">${i.colors.map(k=>`<span class="dot" style="background:${FAB[k][1]}" title="${FAB[k][0]}"></span>`).join('')}</div></div></button>
     <button type="button" class="heart ${st.favs.has(i.id)?'on':''}" data-fav="${i.id}" aria-label="В избранное" aria-pressed="${st.favs.has(i.id)}"><svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg></button></div>`}).join('')
@@ -826,7 +1016,7 @@ $('#favBtn').addEventListener('click',()=>{setFav(!st.onlyFav);$('#catalog').scr
 let cur=null;
 function openItem(id){const i=byId(id);if(!i)return;
   const ms=mySize();
-  cur={id,item:i,color:st.chosen[id]||i.colors[0],size:i.stock[ms]>0?ms:([...SIZES].sort((a,b)=>Math.abs(a-ms)-Math.abs(b-ms)).find(z=>i.stock[z]>0)||ms),date:st.event};
+  cur={id,item:i,color:st.chosen[id]||i.colors[0],size:branchStock(i,ms)>0?ms:([...SIZES].sort((a,b)=>Math.abs(a-ms)-Math.abs(b-ms)).find(z=>branchStock(i,z)>0)||ms),date:st.event};
   $('#itPh').className='ph';$('#itPh').innerHTML=photoHTML(photoOf(i));
   $('#itSvg').innerHTML=svgSuit(i,cur.color);
   $('#iDay').min=TODAY;$('#iDay').value=cur.date;
@@ -834,10 +1024,10 @@ function openItem(id){const i=byId(id);if(!i)return;
 function renderItem(){
   const {item:i,color,size,date}=cur,ms=mySize();
   $('#iStyle').textContent=i.tags.join(' · ');$('#iName').textContent=i.name;$('#iFab').textContent=i.fabric;
-  $('#iPrice').innerHTML=money(price(i))+`<small>${st.mode==='rent'?'за сутки':'покупка'}</small>`;
+  $('#iPrice').innerHTML=money(price(i))+`<small>${st.mode==='rent'?'за сутки':'покупка'}</small>`;$('#iBranch').value=st.branch;
   $('#iSws').innerHTML=i.colors.map(c=>`<button type="button" class="sw" role="radio" aria-checked="${c===color}" aria-label="${FAB[c][0]}" data-c="${c}" style="background:${FAB[c][1]}"></button>`).join('');
-  $('#iSizes').innerHTML=SIZES.map(z=>{const n=i.stock[z]||0;return `<button type="button" class="sz ${z===ms?'mine':''}" role="radio" aria-checked="${z===size}" data-z="${z}" ${n?'':'disabled'}>${z}<small>${n?n+' шт.':'нет'}</small></button>`}).join('');
-  $('#iSizeNote').textContent=i.stock[ms]>0?`Точка на размере отмечает ваш (${ms}).`:`Вашего размера (${ms}) сейчас нет в наличии. Выберите ближайший, подгоним в магазине.`;
+  $('#iSizes').innerHTML=SIZES.map(z=>{const n=branchStock(i,z);return `<button type="button" class="sz ${z===ms?'mine':''}" role="radio" aria-checked="${z===size}" data-z="${z}" ${n?'':'disabled'}>${z}<small>${n?'есть':'нет'}</small></button>`}).join('');
+  $('#iSizeNote').textContent=branchStock(i,size)>0?`Наличие показано для выбранного магазина. Количество в макете демонстрационное.`:`В выбранном магазине этого размера нет в примере макета. Проверьте второй филиал.`;
   const alt=color!==i.colors[0];$('#itStage').classList.toggle('alt',alt);
   if(alt){const h=suitHex(i,color);$$('.fj',$('#itSvg')).forEach(e=>e.style.fill=h.jc);$$('.ft',$('#itSvg')).forEach(e=>e.style.fill=h.tc)}
   $('#itNote').textContent=alt?`Оттенок: ${FAB[color][0].toLowerCase()}, покажем в магазине`:'Фото костюма Taev';
@@ -883,13 +1073,13 @@ $('#cartBody').addEventListener('click',e=>{const q=e.target.closest('[data-q]')
   if(q){const l=st.cart[+q.dataset.k];l.qty+=+q.dataset.q;if(l.qty<1)st.cart.splice(+q.dataset.k,1)}else if(r)st.cart.splice(+r.dataset.rm,1);else return;
   persist();renderCart();badges()});
 $('#clearBtn').addEventListener('click',()=>{if(!st.cart.length)return;st.cart=[];persist();renderCart();badges()});
-$('#cartBtn').addEventListener('click',()=>{renderCart();openOv('cart')});
+$('#cartBtn').addEventListener('click',()=>{$('#cBranch').value=st.branch;renderCart();openOv('cart')});
 function buildMsg(){
   const name=($('#cName').value||'').trim();
   const rows=st.cart.map((l,n)=>{const i=byId(l.id);let t=`${n+1}. ${i.name}, ${FAB[l.color][0].toLowerCase()}, размер ${l.size}, ${l.mode==='rent'?'прокат на '+dayRu(l.date):'покупка'}${l.qty>1?', '+l.qty+' шт.':''}: ${money(linePrice(l))}`;
     if(l.look)t+=`\n   рубашка: ${SHIRT[l.look.shirt][0].toLowerCase()}; ${neckTxt(l)}; обувь: ${SHOE[l.look.shoes][0].toLowerCase()}`;return t});
   const r=calc(st.m);
-  return ['Здравствуйте! Заявка в Taev Luxe:',...rows,`Итого: ${money(total(st.cart))}`,`Мерки: рост ${st.m.h}, грудь ${st.m.c}, талия ${st.m.w} (пиджак ${r.j}, брюки ${r.t})`,`Имя: ${name||'____'}`].join('\n');
+  return ['Здравствуйте! Заявка в Taev:',...rows,`Магазин для примерки: ${$("#cBranch").value}`,`Итого: ${money(total(st.cart))}`,`Мерки: рост ${st.m.h}, грудь ${st.m.c}, талия ${st.m.w} (пиджак ${r.j}, брюки ${r.t})`,`Имя: ${name||'____'}`].join('\n');
 }
 function makeTicket(){
   if(!st.cart.length){toast('Заявка пуста',true);return}
@@ -919,9 +1109,9 @@ $('#burger').addEventListener('click',()=>openOv('menu'));
 let lk={};
 const lkCfg=()=>{const h=suitHex(lk.i,lk.c);return {jc:h.jc,tc:h.tc,pat:lk.i.pat,tpat:lk.i.trouser?'solid':null,satin:false,shirt:SHIRT[lk.shirt][1],tie:lk.tie[0]==='none'?null:{type:lk.tie[0],color:TIE[lk.tie[1]][1]},shoe:SHOE[lk.shoes][1]}};
 function setLook(n){const L=LOOKS[(n+LOOKS.length)%LOOKS.length];lk={look:(n+LOOKS.length)%LOOKS.length,i:byId(L.suit),c:L.color,shirt:L.shirt,tie:[...L.tie],shoes:L.shoes};renderLook()}
-function renderLook(){if(s3)s3.setLook(lkCfg());else $('#lkMan').innerHTML=figure(lk);renderLookPanel()}
+function renderLook(){if(s3)s3.setLook(lkCfg());else{$('#lkMan').innerHTML=figure(lk);$('#sideFallback').innerHTML=figure(lk)}renderLookPanel()}
 function renderLookPanel(){
-  const ms=mySize(),i=lk.i,ok=i.stock[ms]>0;
+  const ms=mySize(),i=lk.i,ok=branchStock(i,ms)>0;
   const tabs=LOOKS.map((l,n)=>`<button type="button" data-look="${n}" aria-pressed="${n===lk.look}">${l.name}</button>`).join('');
   $('#lkTabs').innerHTML=tabs;
   $('#lkNote').textContent=(LOOKS[lk.look]?LOOKS[lk.look].note:'Костюм из каталога')+(s3?'. Потяните манекен, чтобы повернуть.':'');
@@ -967,14 +1157,20 @@ if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.fo
 /* ============================ 3D: СБОРКА ПО ВСЕЙ СТРАНИЦЕ ============================ */
 let s3=null;
 const CAPS=[[0,'Галстук'],[.2,'Рубашка'],[.42,'Пиджак'],[.62,'Брюки'],[.78,'Обувь'],[.95,'Образ собран']];
-const side=$('#side'),sideIn=$('#sideIn'),canvas=$('#c3'),dock=$('#dock'),lookEl=$('#look');
-const mqDesk=matchMedia('(min-width:1100px)');
-let pT=0,pC=0,tClock=0,last=performance.now(),docked=false,capIdx=-1;
-function pageProgress(){const top=lookEl.getBoundingClientRect().top+scrollY;return cl(scrollY/Math.max(1,top-innerHeight*.2))}
+const side=$('#side'),sideIn=$('#sideIn'),canvas=$('#c3'),dock=$('#dock'),lookEl=$('#look'),lookStage=$('#lkStage');
+let pT=0,pC=0,tClock=0,last=performance.now(),capIdx=-1,docked=false;
+const STORY_STOPS=['hero','mf','stories','size','catalog','how','look'];
+function pageProgress(){
+  const y=scrollY,pts=STORY_STOPS.map(id=>{const e=$('#'+id);return e.getBoundingClientRect().top+scrollY});
+  if(y<=pts[0])return 0;
+  for(let i=0;i<pts.length-1;i++)if(y<=pts[i+1]){const t=cl((y-pts[i])/Math.max(1,pts[i+1]-pts[i]));return (i+t)/(pts.length-1)}
+  return 1;
+}
 function placeCanvas(){
-  const want=!mqDesk.matches&&lookEl.getBoundingClientRect().top<innerHeight*.75&&lookEl.getBoundingClientRect().bottom>innerHeight*.25;
+  const r=lookEl.getBoundingClientRect(),want=r.top<innerHeight*.86&&r.bottom>innerHeight*.16;
   if(want===docked)return;docked=want;
-  if(docked){dock.hidden=false;dock.appendChild(canvas);side.classList.add('away')}else{sideIn.appendChild(canvas);dock.hidden=true;side.classList.remove('away')}
+  if(docked){dock.hidden=false;dock.appendChild(canvas);lookStage.classList.add('active');side.classList.add('away')}
+  else{sideIn.appendChild(canvas);dock.hidden=true;lookStage.classList.remove('active');side.classList.remove('away')}
 }
 function ui3(p){
   $('#sideG').style.opacity=sm((p-.05)/.3).toFixed(3);
@@ -985,7 +1181,7 @@ function ui3(p){
 }
 function loop(now){
   const dt=Math.min(.05,(now-last)/1000||.016);last=now;tClock+=dt;
-  pT=pageProgress();pC+=(pT-pC)*(reduced?1:1-Math.pow(.002,dt));if(Math.abs(pT-pC)<.0004)pC=pT;
+  pT=pageProgress();document.documentElement.style.setProperty("--read",(scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight)*100).toFixed(2)+"%");pC+=(pT-pC)*(reduced?1:1-Math.pow(.002,dt));if(Math.abs(pT-pC)<.0004)pC=pT;
   placeCanvas();
   if(!document.hidden){s3.update(pC,tClock);ui3(pC)}
   mfUpdate();
@@ -1003,3 +1199,5 @@ if(s3)requestAnimationFrame(loop);else addEventListener('scroll',mfUpdate,{passi
 </script>
 </body>
 </html>
+
+
