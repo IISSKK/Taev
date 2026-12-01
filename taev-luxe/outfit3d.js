@@ -272,11 +272,27 @@ function prepSuit(gltf){
     const g=o.geometry.clone().applyMatrix4(o.matrixWorld);g.scale(.001,.001,.001);g.translate(0,-MDROP,0);
     /* делим треугольники: ниже бёдер брюки, выше пиджак с рубашкой и галстуком */
     const pos=g.attributes.position,idx=g.index?g.index.array:null,n=idx?idx.length:pos.count;
-    const up=[],lo=[],sh=[],ti=[],uv=g.attributes.uv;
-    for(let i=0;i<n;i+=3){const a=idx?idx[i]:i,b=idx?idx[i+1]:i+1,c=idx?idx[i+2]:i+2;
-      const cy=(pos.getY(a)+pos.getY(b)+pos.getY(c))/3,u=uv?(uv.getX(a)+uv.getX(b)+uv.getX(c))/3:.5,v=uv?(uv.getY(a)+uv.getY(b)+uv.getY(c))/3:.5;
-      const isTie=u>=TIE_UV[0]&&u<=TIE_UV[1]&&v>=TIE_UV[2]&&v<=TIE_UV[3],isShirt=!isTie&&u<.335&&cy>.90;
-      (isTie?ti:isShirt?sh:mi>=12?lo:up).push(a,b,c)}
+    /* делим по целым деталям кроя (острова), а не по отдельным треугольникам: края чистые, обрывков нет */
+    const up=[],lo=[],sh=[],ti=[],uv=g.attributes.uv,np=pos.count,par=new Int32Array(np);
+    for(let i=0;i<np;i++)par[i]=i;
+    const fd=x=>{while(par[x]!==x){par[x]=par[par[x]];x=par[x]}return x};
+    for(let i=0;i<n;i+=3){const a=fd(idx?idx[i]:i);par[fd(idx?idx[i+1]:i+1)]=a;par[fd(idx?idx[i+2]:i+2)]=a}
+    const st=new Map();
+    for(let i=0;i<n;i+=3)for(let q=0;q<3;q++){const v=idx?idx[i+q]:i+q,r=fd(v);let o=st.get(r);
+      if(!o){o={c:0,u:0,v:0,x:0,y:0,lo:[1e9,1e9,1e9],hi:[-1e9,-1e9,-1e9]};st.set(r,o)}
+      const X=pos.getX(v),Y=pos.getY(v),Z=pos.getZ(v);o.c++;o.u+=uv?uv.getX(v):.5;o.v+=uv?uv.getY(v):.5;o.x+=X;o.y+=Y;
+      o.lo[0]=Math.min(o.lo[0],X);o.lo[1]=Math.min(o.lo[1],Y);o.lo[2]=Math.min(o.lo[2],Z);o.hi[0]=Math.max(o.hi[0],X);o.hi[1]=Math.max(o.hi[1],Y);o.hi[2]=Math.max(o.hi[2],Z)}
+    const cls=new Map();
+    st.forEach((o,r)=>{const cu=o.u/o.c,cv=o.v/o.c,cx=o.x/o.c,cy=o.y/o.c,d=Math.hypot(o.hi[0]-o.lo[0],o.hi[1]-o.lo[1],o.hi[2]-o.lo[2]);
+      const inTie=cu>=TIE_UV[0]&&cu<=TIE_UV[1]&&cv>=TIE_UV[2]&&cv<=TIE_UV[3];
+      let k;
+      if(inTie)k=(Math.abs(cx)<.05&&cy>1.1&&cy<1.56&&d>.03)?'ti':'x';
+      else if(cu<.335&&(cy>1.05||d>.4||(Math.abs(cx)>.15&&cy>.85)))k='sh';
+      else if(d<.08)k='x';
+      else k=(mi>=12&&cy<1.15)?'lo':'up';
+      cls.set(r,k)});
+    for(let i=0;i<n;i+=3){const a=idx?idx[i]:i,b=idx?idx[i+1]:i+1,c=idx?idx[i+2]:i+2,k=cls.get(fd(a));
+      (k==='ti'?ti:k==='sh'?sh:k==='lo'?lo:k==='up'?up:null)?.push(a,b,c)}
     for(const [arr,dst] of [[up,MODELS.suitUp],[lo,MODELS.suitLow],[sh,MODELS.suitShirt],[ti,MODELS.suitTie]]){
       if(!arr.length)continue;dst.push(compact(g,arr))}
   });
@@ -542,6 +558,8 @@ function story(canvas){
         x=lerp(sx,fx,j);y=lerp(sy,fy,j);z=lerp(sz,fz,j);ry=lerp(sry,Math.sin(t*.6+k)*.45,j);rz=lerp(srz,q.r*Math.PI/180*.5,j)+Math.sin(t*.8+k)*.06;s=lerp(ss,fs,j);
         op=sm((p-(pc.pick-.22))/.08);
       }
+      /* на узком экране уводим вещи к правому краю, чтобы они не лежали на заголовке */
+      x+=(asp<.8?.66:0)*(1-f);
       /* появление: вещь вырастает из точки, без смены прозрачности (не переключаем шейдеры) */
       const sc=Math.max(.001,lerp(s,1,f)*(pc.way?(.2+.8*op):1)*(g.children[0]&&g.children[0].userData.vanish?1-sm((p-.9)/.08):1));
       g.position.set(lerp(x,fin.x,f),lerp(y,fin.y,f),lerp(z,fin.z,f));
