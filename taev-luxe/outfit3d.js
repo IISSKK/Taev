@@ -207,20 +207,28 @@ function oxford(side,hex){
 /* ---------- настоящие модели (Sketchfab, CC BY): костюм Style3D, оксфорды, бабочка ---------- */
 /* костюм: одна текстура с зонами (рубашка белая, галстук в полоску, остальное ткань),
    поэтому цвет ткани, рубашки и галстука меняем в шейдере по зоне текстуры */
-const MODELS={ok:false,suitUp:[],suitLow:[],shoe:null,bow:null,map:null,nmap:null,listeners:[]};
+const MODELS={ok:false,suitUp:[],suitLow:[],suitShirt:[],suitTie:[],shoe:null,bow:null,map:null,nmap:null,listeners:[]};
 const MDROP=.03;                                    /* опускаем костюм, чтобы брюки накрывали обувь */
 const TIE_UV=[.428,.502,.528,.752];                 /* u0,u1,v0,v1 зоны галстука на текстуре */
-function suitMat(cfg){
+function suitMat(cfg,anchor=1.58){
   const m=new T.MeshStandardMaterial({map:MODELS.map,normalMap:MODELS.nmap,roughness:.82,metalness:0,side:T.DoubleSide,envMapIntensity:.55});
   const lin=h=>new T.Color(h).convertSRGBToLinear();
   const U={uSuit:{value:lin(cfg.jc)},uTrou:{value:lin(cfg.tc||cfg.jc)},uShirt:{value:lin(cfg.shirt)},
     uTie:{value:lin(cfg.tie&&cfg.tie.type==='tie'?cfg.tie.color:'#000000')},uTieOn:{value:cfg.tie&&cfg.tie.type==='tie'?1:0},
-    uPat:{value:({pin:1,check:2,herr:3})[cfg.tpat==='solid'?'':cfg.pat]||0},uPatT:{value:({pin:1,check:2,herr:3})[cfg.tpat||cfg.pat]||0}};
+    uPat:{value:({pin:1,check:2,herr:3})[cfg.tpat==='solid'?'':cfg.pat]||0},uPatT:{value:({pin:1,check:2,herr:3})[cfg.tpat||cfg.pat]||0},
+    uAnchor:{value:anchor},uBend:{value:0}};
+  m.userData.U=U;
   m.onBeforeCompile=sh=>{
     Object.assign(sh.uniforms,U);sh.uniforms.uWT=WIND.uWT;sh.uniforms.uWS=WIND.uWS;
-    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uWT;uniform float uWS;varying vec3 vOP;')
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uWT;uniform float uWS;uniform float uAnchor;uniform float uBend;varying vec3 vOP;')
       .replace('#include <begin_vertex>',`#include <begin_vertex>
       vOP=position;
+      /* ткань в полёте гнётся от точки подвеса: низ отгибается, закручивается, по полотну бегут волны */
+      {float h=max(0.0,uAnchor-position.y);float t=uWT;float B=uBend;
+       transformed.z+=B*(0.20*h*h*sin(t*1.5+position.x*2.2)+0.07*h*sin(t*3.0-position.y*7.0));
+       transformed.x+=B*0.10*h*h*sin(t*1.15+1.3+position.z*3.0);
+       float tw=B*0.22*h*sin(t*1.3);float cw=cos(tw),sw=sin(tw);
+       transformed.xz=vec2(cw*transformed.x-sw*transformed.z,sw*transformed.x+cw*transformed.z);}
       {float w=clamp((1.62-position.y)/0.85,0.25,1.0);float t=uWT;float A=0.013*uWS*w;
        float rip=sin(position.y*11.0-t*5.2+position.x*7.0)*0.6+sin(position.y*23.0-t*7.9+position.z*9.0)*0.25+sin(position.x*13.0+t*3.1)*0.15;
        transformed+=normalize(objectNormal+vec3(0.0,0.0,0.35))*rip*A;
@@ -257,10 +265,12 @@ function prepSuit(gltf){
     const g=o.geometry.clone().applyMatrix4(o.matrixWorld);g.scale(.001,.001,.001);g.translate(0,-MDROP,0);
     /* делим треугольники: ниже бёдер брюки, выше пиджак с рубашкой и галстуком */
     const pos=g.attributes.position,idx=g.index?g.index.array:null,n=idx?idx.length:pos.count;
-    const up=[],lo=[];
+    const up=[],lo=[],sh=[],ti=[],uv=g.attributes.uv;
     for(let i=0;i<n;i+=3){const a=idx?idx[i]:i,b=idx?idx[i+1]:i+1,c=idx?idx[i+2]:i+2;
-      const cy=(pos.getY(a)+pos.getY(b)+pos.getY(c))/3;(cy<.80?lo:up).push(a,b,c)}
-    for(const [arr,dst] of [[up,MODELS.suitUp],[lo,MODELS.suitLow]]){
+      const cy=(pos.getY(a)+pos.getY(b)+pos.getY(c))/3,u=uv?(uv.getX(a)+uv.getX(b)+uv.getX(c))/3:.5,v=uv?(uv.getY(a)+uv.getY(b)+uv.getY(c))/3:.5;
+      const isTie=u>=TIE_UV[0]&&u<=TIE_UV[1]&&v>=TIE_UV[2]&&v<=TIE_UV[3],isShirt=!isTie&&u<.335;
+      (isTie?ti:isShirt?sh:cy<.80?lo:up).push(a,b,c)}
+    for(const [arr,dst] of [[up,MODELS.suitUp],[lo,MODELS.suitLow],[sh,MODELS.suitShirt],[ti,MODELS.suitTie]]){
       if(!arr.length)continue;const gg=g.clone();gg.setIndex(arr);gg.computeVertexNormals();gg.userData.shared=true;dst.push(gg)}
   });
 }
@@ -293,19 +303,17 @@ function loadModels(base){
   }).catch(e=>console.warn('3D-модели не загрузились, остаётся процедурный костюм',e));
 }
 function modelParts(cfg,parts,body){
-  const sm_=suitMat(cfg);
-  const up=new T.Group(),lo=new T.Group();
-  MODELS.suitUp.forEach(g=>up.add(mesh(g,sm_)));MODELS.suitLow.forEach(g=>lo.add(mesh(g,sm_)));
-  up.userData.ownMat=lo.userData.ownMat=true;
-  parts.jacket=up;parts.trousers=lo;
+  /* каждая вещь со своим материалом: у каждой своя точка подвеса и сила изгиба в полёте */
+  const piece=(list,anchor)=>{const gr=new T.Group(),m=suitMat(cfg,anchor);list.forEach(g=>gr.add(mesh(g,m)));gr.userData.ownMat=true;gr.userData.mats=[m];return gr};
+  parts.jacket=piece(MODELS.suitUp,1.6);parts.trousers=piece(MODELS.suitLow,.82);parts.shirt=piece(MODELS.suitShirt,1.58);
   const so=new T.Group(),tint={'#101113':0x2a2724,'#4a2c1c':0xffffff,'#4a1a24':0xb06a70}[cfg.shoe]??0xffffff;
   [1,-1].forEach(s=>{const one=new T.Group();MODELS.shoe.forEach(([g,m])=>{const mm=m.clone();if(mm.color)mm.color.multiply(new T.Color(tint));one.add(mesh(g,mm))});one.position.set(s*.095,0,.035);if(s<0)one.scale.x=-1;so.add(one)});
   parts.shoes=so;
-  /* наш галстук и рубашка летят по скроллу, а в конце растворяются в настоящих */
-  if(cfg.tie&&cfg.tie.type==='tie')parts.tie.userData.vanish=true;
+  /* галстук тоже настоящий: он ведёт за собой остальные вещи */
+  if(cfg.tie&&cfg.tie.type==='tie')parts.tie=piece(MODELS.suitTie,1.6);
+  if(!cfg.tie||cfg.tie.type==='none')parts.tie=new T.Group();
   if(cfg.tie&&cfg.tie.type==='bow'&&MODELS.bow){const tg=new T.Group(),bm=new T.MeshPhysicalMaterial({color:new T.Color(cfg.tie.color).convertSRGBToLinear(),roughness:.38,sheen:.5,sheenColor:new T.Color('#ffffff'),clearcoat:.3});
     MODELS.bow.forEach(g=>tg.add(mesh(g,bm)));tg.position.set(0,1.548-MDROP,.105);parts.tie=tg}
-  parts.shirt.userData.vanish=true;
   /* шея манекена выше: у настоящего костюма воротник выше */
   body.children.forEach(o=>{if(o.position.y>1.5)o.position.y+=.045-MDROP+.012});
   body.children.filter(o=>o.position.y<1.4).forEach(o=>o.visible=false);
@@ -459,6 +467,7 @@ function story(canvas){
       const sc=Math.max(.001,lerp(s,1,f)*(pc.way?(.2+.8*op):1)*(g.children[0]&&g.children[0].userData.vanish?1-sm((p-.9)/.08):1));
       g.position.set(lerp(x,fin.x,f),lerp(y,fin.y,f),lerp(z,fin.z,f));
       g.rotation.set(0,lerp(ry,0,f),lerp(rz,0,f));g.scale.setScalar(sc);setVis(g,op);
+      {const ms=g.children[0]&&g.children[0].userData.mats;if(ms){const k={tie:1.3,shirt:1.0,jacket:.8,trousers:.9}[pc.k]||1,b=reduced?0:(.35+windS)*(1-f)*k;ms.forEach(m=>m.userData.U.uBend.value=b)}}
     }
     const bo=sm((p-.94)/.05),pl=sm((p-.9)/.09);
     P.body.scale.setScalar(Math.max(.001,bo));setVis(P.body,bo);
