@@ -71,23 +71,41 @@ function tieTex(hex){
 
 /* ---------- материалы (кэш по ключу, чтобы смена образа не пересоздавала шейдеры) ---------- */
 const matCache={};const mk=(k,f)=>matCache[k]||(matCache[k]=f());
+/* ---------- ветер: ткань колышется волнами, как ковёр, пока вещь летит ---------- */
+const WIND={uWT:{value:0},uWS:{value:0}};
+const WKIND={cloth:['clamp((1.62-position.y)/0.85,0.25,1.0)','0.013'],shirt:['clamp((1.62-position.y)/0.85,0.2,1.0)','0.009'],tie:['clamp(-position.y/0.47,0.0,1.0)','0.022']};
+function windify(mat,kind){
+  const [wgt,amp]=WKIND[kind];
+  mat.onBeforeCompile=sh=>{
+    sh.uniforms.uWT=WIND.uWT;sh.uniforms.uWS=WIND.uWS;
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uWT;uniform float uWS;')
+      .replace('#include <begin_vertex>',`#include <begin_vertex>
+      {float w=${wgt};float t=uWT;float A=${amp}*uWS*w;
+       float rip=sin(position.y*11.0-t*5.2+position.x*7.0)*0.6+sin(position.y*23.0-t*7.9+position.z*9.0)*0.25+sin(position.x*13.0+t*3.1)*0.15;
+       transformed+=normalize(objectNormal+vec3(0.0,0.0,0.35))*rip*A;
+       transformed.x+=sin(t*1.7+position.y*3.5)*A*1.6*w;
+       transformed.z+=cos(t*2.1+position.y*4.1)*A*2.2*w;}`);
+  };
+  mat.customProgramCacheKey=()=>'wind-'+kind;
+  return mat;
+}
 function fabricMat(hex,pat,{velvet=false,rot=false,rep=[4,3]}={}){
   return mk(['fab',hex,pat,velvet,rot,rep].join('|'),()=>{
     let map=null;
     if(pat&&pat!=='solid'&&pat!=='velvet'){map=fabricTex(pat,hex).clone();map.needsUpdate=true;map.repeat.set(rep[0],rep[1]);if(rot){map.center.set(.5,.5);map.rotation=Math.PI/2}}
     const b=weave().clone();b.needsUpdate=true;b.repeat.set(rep[0]*6,rep[1]*6);
     const c=new T.Color(hex);if(lum(hex)>180)c.multiplyScalar(.9);
-    return new T.MeshPhysicalMaterial({color:map?0xffffff:c,map,bumpMap:b,bumpScale:.0016,roughness:velvet?.95:.84,metalness:0,
-      sheen:velvet?1:.55,sheenRoughness:velvet?.35:.7,sheenColor:c.clone().lerp(new T.Color('#ffffff'),velvet?.5:.22),side:T.DoubleSide,envMapIntensity:.6});
+    return windify(new T.MeshPhysicalMaterial({color:map?0xffffff:c,map,bumpMap:b,bumpScale:.0016,roughness:velvet?.95:.84,metalness:0,
+      sheen:velvet?1:.55,sheenRoughness:velvet?.35:.7,sheenColor:c.clone().lerp(new T.Color('#ffffff'),velvet?.5:.22),side:T.DoubleSide,envMapIntensity:.6}),'cloth');
   });
 }
 const brassMat=()=>mk('brass',()=>new T.MeshPhysicalMaterial({color:0xb8914f,metalness:1,roughness:.26,clearcoat:.4,envMapIntensity:1.5}));
 const boneMat=()=>mk('bone',()=>new T.MeshPhysicalMaterial({color:0xe2dacb,roughness:.5,clearcoat:.25,clearcoatRoughness:.5,envMapIntensity:.8}));
 const leatherMat=hex=>mk('lea'+hex,()=>new T.MeshStandardMaterial({color:new T.Color(hex),roughness:.42,metalness:0,envMapIntensity:.28}));
 const soleMat=()=>mk('sole',()=>new T.MeshStandardMaterial({color:0x1a120c,roughness:.6}));
-const silkMat=hex=>mk('silk'+hex,()=>{const m=tieTex(hex).clone();m.needsUpdate=true;m.repeat.set(16,16);return new T.MeshPhysicalMaterial({map:m,roughness:.4,clearcoat:.35,clearcoatRoughness:.35,sheen:.3,sheenRoughness:.5,sheenColor:new T.Color(hex).lerp(new T.Color('#ffffff'),.3),envMapIntensity:1})});
+const silkMat=hex=>mk('silk'+hex,()=>{const m=tieTex(hex).clone();m.needsUpdate=true;m.repeat.set(16,16);return windify(new T.MeshPhysicalMaterial({map:m,roughness:.4,clearcoat:.35,clearcoatRoughness:.35,sheen:.3,sheenRoughness:.5,sheenColor:new T.Color(hex).lerp(new T.Color('#ffffff'),.3),envMapIntensity:1}),'tie')});
 const satinMat=()=>mk('satin',()=>new T.MeshPhysicalMaterial({color:0x0b0b0d,roughness:.2,clearcoat:.8,clearcoatRoughness:.15,sheen:.6,sheenColor:new T.Color('#888888'),envMapIntensity:1.1}));
-const shirtMat=hex=>mk('sh'+hex,()=>{const b=weave().clone();b.needsUpdate=true;b.repeat.set(30,20);return new T.MeshPhysicalMaterial({color:new T.Color(hex).multiplyScalar(lum(hex)>180?.93:1),bumpMap:b,bumpScale:.0008,roughness:.68,sheen:.4,sheenColor:new T.Color('#ffffff'),side:T.DoubleSide,envMapIntensity:.6})});
+const shirtMat=hex=>mk('sh'+hex,()=>{const b=weave().clone();b.needsUpdate=true;b.repeat.set(30,20);return windify(new T.MeshPhysicalMaterial({color:new T.Color(hex).multiplyScalar(lum(hex)>180?.93:1),bumpMap:b,bumpScale:.0008,roughness:.68,sheen:.4,sheenColor:new T.Color('#ffffff'),side:T.DoubleSide,envMapIntensity:.6}),'shirt')});
 const btnMat=()=>mk('btn',()=>new T.MeshPhysicalMaterial({color:0x15110d,roughness:.3,clearcoat:.6}));
 
 /* ---------- базовые детали ---------- */
@@ -185,6 +203,114 @@ function oxford(side,hex){
   grp.position.x=side*.092;grp.rotation.y=side*.06;return grp;
 }
 
+
+/* ---------- настоящие модели (Sketchfab, CC BY): костюм Style3D, оксфорды, бабочка ---------- */
+/* костюм: одна текстура с зонами (рубашка белая, галстук в полоску, остальное ткань),
+   поэтому цвет ткани, рубашки и галстука меняем в шейдере по зоне текстуры */
+const MODELS={ok:false,suitUp:[],suitLow:[],shoe:null,bow:null,map:null,nmap:null,listeners:[]};
+const MDROP=.03;                                    /* опускаем костюм, чтобы брюки накрывали обувь */
+const TIE_UV=[.428,.502,.528,.752];                 /* u0,u1,v0,v1 зоны галстука на текстуре */
+function suitMat(cfg){
+  const m=new T.MeshStandardMaterial({map:MODELS.map,normalMap:MODELS.nmap,roughness:.82,metalness:0,side:T.DoubleSide,envMapIntensity:.55});
+  const lin=h=>new T.Color(h).convertSRGBToLinear();
+  const U={uSuit:{value:lin(cfg.jc)},uTrou:{value:lin(cfg.tc||cfg.jc)},uShirt:{value:lin(cfg.shirt)},
+    uTie:{value:lin(cfg.tie&&cfg.tie.type==='tie'?cfg.tie.color:'#000000')},uTieOn:{value:cfg.tie&&cfg.tie.type==='tie'?1:0},
+    uPat:{value:({pin:1,check:2,herr:3})[cfg.tpat==='solid'?'':cfg.pat]||0},uPatT:{value:({pin:1,check:2,herr:3})[cfg.tpat||cfg.pat]||0}};
+  m.onBeforeCompile=sh=>{
+    Object.assign(sh.uniforms,U);sh.uniforms.uWT=WIND.uWT;sh.uniforms.uWS=WIND.uWS;
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uWT;uniform float uWS;varying vec3 vOP;')
+      .replace('#include <begin_vertex>',`#include <begin_vertex>
+      vOP=position;
+      {float w=clamp((1.62-position.y)/0.85,0.25,1.0);float t=uWT;float A=0.013*uWS*w;
+       float rip=sin(position.y*11.0-t*5.2+position.x*7.0)*0.6+sin(position.y*23.0-t*7.9+position.z*9.0)*0.25+sin(position.x*13.0+t*3.1)*0.15;
+       transformed+=normalize(objectNormal+vec3(0.0,0.0,0.35))*rip*A;
+       transformed.x+=sin(t*1.7+position.y*3.5)*A*1.6*w;transformed.z+=cos(t*2.1+position.y*4.1)*A*2.2*w;}`);
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uSuit,uTrou,uShirt,uTie;uniform float uTieOn,uPat,uPatT;varying vec3 vOP;')
+      .replace('#include <map_fragment>',`
+      #ifdef USE_MAP
+      vec3 tx=texture2D(map,vUv).rgb;
+      float L=dot(tx,vec3(.299,.587,.114));
+      float tieM=step(${TIE_UV[0]},vUv.x)*step(vUv.x,${TIE_UV[1]})*step(${TIE_UV[2]},vUv.y)*step(vUv.y,${TIE_UV[3]});
+      if(tieM>.5&&uTieOn<.5)discard;
+      bool low=vOP.y<0.80;
+      float pat=low?uPatT:uPat;
+      vec3 sc=low?uTrou:uSuit;
+      float var=clamp(L/0.028,0.8,1.15);
+      vec3 base=sc*var;
+      if(pat>.5&&pat<1.5){float s=abs(fract(vOP.x*70.0+vOP.z*40.0)-.5);base=mix(base,base*1.9+.02,smoothstep(.46,.5,s)*.6);}
+      if(pat>1.5&&pat<2.5){float a=abs(fract(vOP.x*22.0+vOP.z*14.0)-.5),b=abs(fract(vOP.y*22.0)-.5);base=mix(base,base*1.6+.015,max(smoothstep(.45,.5,a),smoothstep(.45,.5,b))*.55);}
+      float shirtM=smoothstep(.22,.42,L)*(1.0-tieM);
+      vec3 col=mix(base,uShirt*(L/0.82),shirtM);
+      vec3 tieC=mix(uTie,uTie*1.7+.04,smoothstep(.02,.18,L));
+      col=mix(col,tieC,tieM);
+      diffuseColor.rgb*=col;
+      #endif`);
+  };
+  m.customProgramCacheKey=()=>'suit-model';
+  return m;
+}
+function prepSuit(gltf){
+  const s=gltf.scene;s.updateMatrixWorld(true);
+  s.traverse(o=>{
+    if(!o.isMesh)return;
+    if(!MODELS.map&&o.material.map){MODELS.map=o.material.map;MODELS.nmap=o.material.normalMap||null}
+    const g=o.geometry.clone().applyMatrix4(o.matrixWorld);g.scale(.001,.001,.001);g.translate(0,-MDROP,0);
+    /* делим треугольники: ниже бёдер брюки, выше пиджак с рубашкой и галстуком */
+    const pos=g.attributes.position,idx=g.index?g.index.array:null,n=idx?idx.length:pos.count;
+    const up=[],lo=[];
+    for(let i=0;i<n;i+=3){const a=idx?idx[i]:i,b=idx?idx[i+1]:i+1,c=idx?idx[i+2]:i+2;
+      const cy=(pos.getY(a)+pos.getY(b)+pos.getY(c))/3;(cy<.80?lo:up).push(a,b,c)}
+    for(const [arr,dst] of [[up,MODELS.suitUp],[lo,MODELS.suitLow]]){
+      if(!arr.length)continue;const gg=g.clone();gg.setIndex(arr);gg.computeVertexNormals();gg.userData.shared=true;dst.push(gg)}
+  });
+}
+function prepShoe(gltf){
+  const s=gltf.scene;s.updateMatrixWorld(true);const geos=[];
+  s.traverse(o=>{if(o.isMesh){const g=o.geometry.clone().applyMatrix4(o.matrixWorld);geos.push([g,o.material])}});
+  const box=new T.Box3();geos.forEach(([g])=>{g.computeBoundingBox();box.union(g.boundingBox)});
+  const sz=box.getSize(V3(0,0,0)),c=box.getCenter(V3(0,0,0));
+  const alongX=sz.x>sz.z,L=Math.max(sz.x,sz.z),k=.29/L;
+  geos.forEach(([g])=>{g.translate(-c.x,-box.min.y,-c.z);if(alongX)g.rotateY(-Math.PI/2);g.scale(k,k,k)});
+  /* пятка выше носка: если пятка спереди, разворачиваем */
+  let hz=0,hzN=0,tz=0,tzN=0;geos.forEach(([g])=>{const p=g.attributes.position;for(let i=0;i<p.count;i+=7){const y=p.getY(i),z=p.getZ(i);if(z>0){hz=Math.max(hz,y)}else{tz=Math.max(tz,y)}}});
+  if(hz>tz)geos.forEach(([g])=>g.rotateY(Math.PI));
+  MODELS.shoe=geos.map(([g,m])=>{g.userData.shared=true;g.computeVertexNormals();return [g,m]});
+}
+function prepBow(gltf){
+  const s=gltf.scene;s.updateMatrixWorld(true);const geos=[];
+  s.traverse(o=>{if(o.isMesh)geos.push(o.geometry.clone().applyMatrix4(o.matrixWorld))});
+  const box=new T.Box3();geos.forEach(g=>{g.computeBoundingBox();box.union(g.boundingBox)});
+  const sz=box.getSize(V3(0,0,0)),c=box.getCenter(V3(0,0,0));
+  const wide=Math.max(sz.x,sz.y,sz.z),k=.115/wide;
+  geos.forEach(g=>{g.translate(-c.x,-c.y,-c.z);if(sz.z>sz.x)g.rotateY(Math.PI/2);g.scale(k,k,k);g.userData.shared=true;g.computeVertexNormals()});
+  MODELS.bow=geos;
+}
+function loadModels(base){
+  if(!T.GLTFLoader||MODELS.loading)return;MODELS.loading=true;
+  const ld=new T.GLTFLoader(),get=f=>new Promise((res,rej)=>ld.load(base+f,res,undefined,rej));
+  Promise.all([get('suit.glb'),get('shoe.glb'),get('bow.glb')]).then(([s,sh,b])=>{
+    prepSuit(s);prepShoe(sh);prepBow(b);MODELS.ok=MODELS.suitUp.length>0;MODELS.listeners.forEach(f=>f());
+  }).catch(e=>console.warn('3D-модели не загрузились, остаётся процедурный костюм',e));
+}
+function modelParts(cfg,parts,body){
+  const sm_=suitMat(cfg);
+  const up=new T.Group(),lo=new T.Group();
+  MODELS.suitUp.forEach(g=>up.add(mesh(g,sm_)));MODELS.suitLow.forEach(g=>lo.add(mesh(g,sm_)));
+  up.userData.ownMat=lo.userData.ownMat=true;
+  parts.jacket=up;parts.trousers=lo;
+  const so=new T.Group(),tint={'#101113':0x2a2724,'#4a2c1c':0xffffff,'#4a1a24':0xb06a70}[cfg.shoe]??0xffffff;
+  [1,-1].forEach(s=>{const one=new T.Group();MODELS.shoe.forEach(([g,m])=>{const mm=m.clone();if(mm.color)mm.color.multiply(new T.Color(tint));one.add(mesh(g,mm))});one.position.set(s*.095,0,.035);if(s<0)one.scale.x=-1;so.add(one)});
+  parts.shoes=so;
+  /* наш галстук и рубашка летят по скроллу, а в конце растворяются в настоящих */
+  if(cfg.tie&&cfg.tie.type==='tie')parts.tie.userData.vanish=true;
+  if(cfg.tie&&cfg.tie.type==='bow'&&MODELS.bow){const tg=new T.Group(),bm=new T.MeshPhysicalMaterial({color:new T.Color(cfg.tie.color).convertSRGBToLinear(),roughness:.38,sheen:.5,sheenColor:new T.Color('#ffffff'),clearcoat:.3});
+    MODELS.bow.forEach(g=>tg.add(mesh(g,bm)));tg.position.set(0,1.548-MDROP,.105);parts.tie=tg}
+  parts.shirt.userData.vanish=true;
+  /* шея манекена выше: у настоящего костюма воротник выше */
+  body.children.forEach(o=>{if(o.position.y>1.5)o.position.y+=.045-MDROP+.012});
+  body.children.filter(o=>o.position.y<1.4).forEach(o=>o.visible=false);
+}
+
 /* ---------- сборка образа ---------- */
 /* cfg: {jc,tc,pat,satin,shirt,tie:{type,color}|null,shoe} */
 function buildOutfit(cfg){
@@ -245,6 +371,7 @@ function buildOutfit(cfg){
   const pl=mesh(new T.CylinderGeometry(.42,.45,.07,96),mk('plinth',()=>new T.MeshStandardMaterial({color:0x0c1c15,roughness:.8,metalness:0,envMapIntensity:.15})));pl.position.y=-.035;pl.castShadow=false;plinth.add(pl);
   const pr=mesh(new T.TorusGeometry(.42,.006,12,128),brass);pr.rotation.x=Math.PI/2;plinth.add(pr);
   parts.plinth=plinth;
+  if(MODELS.ok)modelParts(cfg,parts,body);
   /* точки опоры */
   const root=new T.Group(),finals={};
   for(const k of Object.keys(parts)){
@@ -255,7 +382,7 @@ function buildOutfit(cfg){
   return root;
 }
 /* материалы и текстуры кэшируются, поэтому освобождаем только геометрию */
-function disposeTree(o){o.traverse(n=>{if(n.geometry)n.geometry.dispose()})}
+function disposeTree(o){o.traverse(n=>{if(n.geometry&&!n.geometry.userData.shared)n.geometry.dispose();if(n.material&&n.parent&&n.parent.userData.ownMat)n.material.dispose()})}
 /* прозрачность на уровне части: материалы общие, поэтому управляем видимостью и масштабом, а не opacity */
 function setVis(g,a){const v=a>.02;if(g.visible!==v)g.visible=v}
 
@@ -306,24 +433,30 @@ function story(canvas){
   const st=makeStage(canvas);let root=null,P=null,F=null,key='';
   const drag={enabled:false,rot:0,vel:0},dragTarget=canvas;dragRotate(dragTarget,drag);
   const target=V3(.42,.8,0),D=4.9;
-  function setLook(cfg){const k=JSON.stringify(cfg);if(k===key)return;key=k;if(root){st.scene.remove(root);disposeTree(root)}root=buildOutfit(cfg);P=root.userData.parts;F=root.userData.finals;st.scene.add(root);st.r.compile(st.scene,st.cam)}
+  let lastCfg=null;
+  function setLook(cfg){lastCfg=cfg;const k=JSON.stringify(cfg)+MODELS.ok;if(k===key)return;key=k;if(root){st.scene.remove(root);disposeTree(root)}root=buildOutfit(cfg);P=root.userData.parts;F=root.userData.finals;st.scene.add(root);st.r.compile(st.scene,st.cam)}
+  MODELS.listeners.push(()=>{if(lastCfg)setLook(lastCfg)});
+  let lastP=0,lastT=0,windS=0;
   function update(p,t){
     if(!root||!fit(st))return;
     const asp=st.cam.aspect,halfH=Math.tan(15*Math.PI/180)*D*.85,halfW=halfH*asp,span=Math.min(halfW,1.55);
     const mm=cl(asp/.75,.55,1),f=sm((p-.86)/.13);
+    {const dt=Math.max(.001,t-lastT),vel=Math.abs(p-lastP)/dt;lastP=p;lastT=t;
+     const goal=reduced?0:(.38+Math.min(1.3,vel*28))*(1-f);windS+=(goal-windS)*Math.min(1,dt*3.5);
+     WIND.uWT.value=t;WIND.uWS.value=windS}
     for(const pc of PIECES){
       const g=P[pc.k],fin=F[pc.k];let x,y,z,rz,ry,s,op=1;
-      if(!pc.way){const q=pathAt(p);x=q.kx*span;y=q.y;z=.25;rz=q.r*Math.PI/180;ry=Math.sin(t*.8)*.9;s=q.s*mm}
+      if(!pc.way){const q=pathAt(p);x=q.kx*span;y=q.y;z=.25;rz=q.r*Math.PI/180;ry=Math.sin(t*.8)*.9+p*Math.PI*3;rz+=Math.sin(t*1.4)*.22*windS;s=q.s*mm}
       else{
         const W=WAY[pc.way],k=pc.way;
         const sx=W[1]*span,sy=W[2]+Math.sin(t*1.15+k)*.055,sz=(k%2?-.3:.2),sry=Math.sin(t*.58+k)*1.18,srz=W[3]*Math.PI/180*.6,ss=W[4]*mm*.92;
         const q=pathAt(p-pc.lag),fx=q.kx*span+pc.off[0]*mm,fy=q.y+pc.off[1]*mm,fz=pc.off[2],fs=q.s*.78*mm;
         const j=sm((p-pc.pick)/.06);
-        x=lerp(sx,fx,j);y=lerp(sy,fy,j);z=lerp(sz,fz,j);ry=lerp(sry,Math.sin(t*.82+k)*.82,j);rz=lerp(srz,q.r*Math.PI/180*.5,j);s=lerp(ss,fs,j);
+        x=lerp(sx,fx,j);y=lerp(sy,fy,j);z=lerp(sz,fz,j);ry=lerp(sry,Math.sin(t*.82+k)*.82,j)+p*Math.PI*2*(k%2?1:-1);rz=lerp(srz,q.r*Math.PI/180*.5,j)+Math.sin(t*1.3+k)*.2*windS;s=lerp(ss,fs,j);
         op=sm((p-(pc.pick-.22))/.08);
       }
       /* появление: вещь вырастает из точки, без смены прозрачности (не переключаем шейдеры) */
-      const sc=Math.max(.001,lerp(s,1,f)*(pc.way?(.2+.8*op):1));
+      const sc=Math.max(.001,lerp(s,1,f)*(pc.way?(.2+.8*op):1)*(g.children[0]&&g.children[0].userData.vanish?1-sm((p-.9)/.08):1));
       g.position.set(lerp(x,fin.x,f),lerp(y,fin.y,f),lerp(z,fin.z,f));
       g.rotation.set(0,lerp(ry,0,f),lerp(rz,0,f));g.scale.setScalar(sc);setVis(g,op);
     }
@@ -363,5 +496,5 @@ function viewer(canvas){
   return {setLook};
 }
 
-window.Outfit3D={ok:true,story,viewer,buildOutfit};
+window.Outfit3D={ok:true,story,viewer,buildOutfit,loadModels,MODELS};
 })();

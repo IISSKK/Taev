@@ -715,7 +715,7 @@ main.col{position:relative;z-index:1;width:100%;min-width:0}
   <div class="cap3" id="cap3"><span class="no" id="capNo">01 / 06</span><span id="capT">Галстук</span><span class="pbar"><i></i></span></div>
 </aside>
 <div class="big" aria-hidden="true">TAEV</div>
-<footer class="foot"><span>Taev · Ош · концепт-макет сайта магазина</span><span>Демонстрационный макет. Ассортимент и наличие уточняются отдельно для каждого магазина.</span></footer>
+<footer class="foot"><span>Taev · Ош · концепт-макет сайта магазина</span><span>Демонстрационный макет. Ассортимент и наличие уточняются отдельно для каждого магазина.</span><span>3D-модели с Sketchfab по лицензии CC BY 4.0: <a href="https://sketchfab.com/3d-models/man-black-business-suit-7a669a06fb954d459985ccaa98672177" target="_blank" rel="noopener">«Man Black Business Suit», Style3D CG</a>, <a href="https://sketchfab.com/3d-models/oxford-shoe-690fb7be9a3840e5be51d8f0b496b90d" target="_blank" rel="noopener">«oxford shoe», serhioh98</a>, <a href="https://sketchfab.com/3d-models/bow-tie-1dbf0822882e4f50a6c7bb475398a98a" target="_blank" rel="noopener">«bow tie», ostrich</a>. Модели упрощены и перекрашены.</span></footer>
 
 <!-- Примерочная -->
 <div class="ov" id="fit" role="dialog" aria-modal="true" aria-label="Примерочная">
@@ -806,7 +806,8 @@ main.col{position:relative;z-index:1;width:100%;min-width:0}
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-<script src="outfit3d.js?v=14"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="outfit3d.js?v=18"></script>
 <script>
 (()=>{
 'use strict';
@@ -1188,6 +1189,8 @@ function loop(now){
   requestAnimationFrame(loop);
 }
 if(O3){try{s3=O3.story(canvas)}catch(err){console.warn('3D недоступно',err);s3=null;document.documentElement.classList.remove('has3d')}}
+/* настоящие 3D-модели грузим после первой отрисовки, чтобы не задерживать открытие страницы */
+if(s3&&O3.loadModels)(window.requestIdleCallback||setTimeout)(()=>O3.loadModels('models/'),{timeout:1500});
 
 /* ============================ СТАРТ ============================ */
 renderStyleSeg();
