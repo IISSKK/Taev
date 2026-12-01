@@ -312,12 +312,28 @@ function loadModels(base){
     prepSuit(s);prepShoe(sh);prepBow(b);MODELS.ok=MODELS.suitUp.length>0;MODELS.listeners.forEach(f=>f());
   }).catch(e=>console.warn('3D-модели не загрузились, остаётся процедурный костюм',e));
 }
+const BTN=[ /* [x, y, z, ось]: ось z смотрит вперёд, x наружу рукава */
+ [.012,1.300,.150,'z'],[.012,1.235,.150,'z'],[.012,1.164,.150,'z'],[.012,1.093,.150,'z'],[.012,1.026,.150,'z'],
+ [.030,1.115,.196,'z'],[.048,.998,.196,'z'],
+ [-.252,.935,-.028,'x'],[-.252,.916,-.030,'x'],[-.252,.900,-.032,'x'],[-.252,.884,-.034,'x'],
+ [.252,.935,-.028,'x'],[.252,.916,-.030,'x'],[.252,.900,-.032,'x'],[.252,.884,-.034,'x']];
+let btnGeo=null,btnMatM=null;
+function buttonsMesh(){
+  if(!btnGeo){btnGeo=new T.CylinderGeometry(.0085,.0085,.0042,20);btnGeo.userData.shared=true;
+    btnMatM=new T.MeshPhysicalMaterial({color:0x14100c,roughness:.28,clearcoat:.8,clearcoatRoughness:.2,envMapIntensity:.9})}
+  const im=new T.InstancedMesh(btnGeo,btnMatM,BTN.length),m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler();
+  BTN.forEach((b,i)=>{e.set(b[3]==='z'?Math.PI/2:0,0,b[3]==='x'?Math.PI/2:0);q.setFromEuler(e);m.compose(V3(b[0],b[1],b[2]),q,V3(1,1,1));im.setMatrixAt(i,m)});
+  im.castShadow=false;im.receiveShadow=false;im.userData.isButtons=true;return im;
+}
 function modelParts(cfg,parts,body){
   /* каждая вещь со своим материалом: у каждой своя точка подвеса и сила изгиба в полёте */
-  const piece=(list,anchor,span,shirtOn)=>{const gr=new T.Group(),m=suitMat(cfg,anchor,span,shirtOn);list.forEach(g=>gr.add(mesh(g,m)));gr.userData.ownMat=true;gr.userData.mats=[m];gr.userData.anchor=anchor;gr.userData.span=span;return gr};
-  parts.jacket=piece(MODELS.suitUp,1.58,.80,0);parts.trousers=piece(MODELS.suitLow,1.02,.95,0);parts.shirt=piece(MODELS.suitShirt,1.56,.68,1);
-  const so=new T.Group(),tint={'#101113':0x2a2724,'#4a2c1c':0xffffff,'#4a1a24':0xb06a70}[cfg.shoe]??0xffffff;
-  [1,-1].forEach(s=>{const one=new T.Group();MODELS.shoe.forEach(([g,m])=>{const mm=m.clone();if(mm.color)mm.color.multiply(new T.Color(tint));one.add(mesh(g,mm))});one.position.set(s*.095,0,.035);if(s<0)one.scale.x=-1;so.add(one)});
+  const piece=(list,anchor,span,shirtOn)=>{const gr=new T.Group(),m=suitMat(cfg,anchor,span,shirtOn);list.forEach(g=>{const ms=mesh(g,m);ms.receiveShadow=false;gr.add(ms)});gr.userData.ownMat=true;gr.userData.mats=[m];gr.userData.anchor=anchor;gr.userData.span=span;return gr};
+  parts.jacket=piece(MODELS.suitUp,1.58,.80,0);{const bm=buttonsMesh();bm.visible=false;parts.jacket.userData.buttons=bm}parts.trousers=piece(MODELS.suitLow,1.02,.95,0);parts.shirt=piece(MODELS.suitShirt,1.56,.68,1);
+  /* цвет обуви задаём яркостью текстуры: чёрные остаются чёрными, детали кожи сохраняются */
+  const so=new T.Group(),shoeLin=new T.Color(cfg.shoe).convertSRGBToLinear(),shoeMats=MODELS.shoe.map(([g,m])=>{const mm=m.clone();const U={uShoe:{value:shoeLin}};
+    mm.onBeforeCompile=sh=>{sh.uniforms.uShoe=U.uShoe;sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uShoe;').replace('#include <map_fragment>','#include <map_fragment>\n#ifdef USE_MAP\n{float l=dot(diffuseColor.rgb,vec3(.299,.587,.114));diffuseColor.rgb=uShoe*clamp(l/.16,.35,1.9);}\n#endif')};
+    mm.customProgramCacheKey=()=>'shoe-tint';mm.roughness=Math.min(mm.roughness,.55);return mm});
+  [1,-1].forEach(s=>{const one=new T.Group();MODELS.shoe.forEach(([g],i)=>{one.add(mesh(g,shoeMats[i]))});one.position.set(s*.095,0,.035);if(s<0)one.scale.x=-1;so.add(one)});
   parts.shoes=so;
   /* галстук тоже настоящий: он ведёт за собой остальные вещи */
   if(cfg.tie&&cfg.tie.type==='tie')parts.tie=piece(MODELS.suitTie,1.52,.55,0);
@@ -396,6 +412,8 @@ function buildOutfit(cfg){
     const g=parts[k],box=new T.Box3().setFromObject(g),c=box.isEmpty()?V3(0,1,0):box.getCenter(V3(0,0,0));
     const pivot=new T.Group();pivot.position.copy(c);g.position.sub(c);pivot.add(g);root.add(pivot);parts[k]=pivot;finals[k]=c.clone();
   }
+  /* пуговицы добавляем после расчёта центров, иначе их ограничивающий объём у начала координат сдвинет точку вращения */
+  if(parts.jacket&&parts.jacket.children[0]&&parts.jacket.children[0].userData.buttons){const gr=parts.jacket.children[0];gr.add(gr.userData.buttons)}
   root.userData={parts,finals};
   return root;
 }
@@ -478,15 +496,26 @@ function simChain(gr,kind,t,dt,windS,amt){
     /* смещение не больше доли длины: ткань колышется, а не складывается в крылья */
     const lim=(i/(CH_N-1))*ud.span*.5,L=_cd.length();if(L>lim)_cd.multiplyScalar(lim/L);U.uChain.value[i].copy(_cd)}
   U.uAmt.value=amt;U.uFold.value=amt*pr[2]*(.35+windS*pr[3]);
+  /* пока ткань деформируется шейдером, карта теней видит недеформированную вещь и даёт пятна: тень включаем только на собранном образе */
+  const cast=amt<.001;if(ud.cast!==cast){ud.cast=cast;gr.children.forEach(m=>{if(!m.userData.isButtons)m.castShadow=cast});if(ud.buttons)ud.buttons.visible=cast}
 }
 function story(canvas){
   const st=makeStage(canvas);let root=null,P=null,F=null,key='';
   const drag={enabled:false,rot:0,vel:0},dragTarget=canvas;dragRotate(dragTarget,drag);
-  const target=V3(.42,.8,0),D=4.9;
+  const target=V3(.42,.8,0),D=4.6;
   let lastCfg=null;
   function setLook(cfg){lastCfg=cfg;const k=JSON.stringify(cfg)+MODELS.ok;if(k===key)return;key=k;if(root){st.scene.remove(root);disposeTree(root)}root=buildOutfit(cfg);P=root.userData.parts;F=root.userData.finals;st.scene.add(root);st.r.compile(st.scene,st.cam)}
   MODELS.listeners.push(()=>{if(lastCfg)setLook(lastCfg)});
   let lastP=0,lastT=0,windS=0,frameDt=.016;
+  /* регулятор качества: если кадр дольше ~28 мс, снижаем плотность пикселей, на слабой видеокарте остаётся плавность */
+  const gov={ratio:DPR,ema:.016,last:performance.now(),since:performance.now(),calm:0};
+  function govern(){
+    const n=performance.now(),raw=Math.min(.25,(n-gov.last)/1000);gov.last=n;gov.ema+=(raw-gov.ema)*.08;
+    if(n-gov.since<1500)return;gov.since=n;
+    if(gov.ema>.028&&gov.ratio>1){gov.ratio=Math.max(1,gov.ratio-.25);st.r.setPixelRatio(gov.ratio);st.w=0;gov.calm=0}
+    else if(gov.ema<.019){if(++gov.calm>5&&gov.ratio<DPR){gov.ratio=Math.min(DPR,gov.ratio+.25);st.r.setPixelRatio(gov.ratio);st.w=0;gov.calm=0}}
+    else gov.calm=0;
+  }
   function update(p,t){
     if(!root||!fit(st))return;
     const asp=st.cam.aspect,halfH=Math.tan(15*Math.PI/180)*D*.85,halfW=halfH*asp,span=Math.min(halfW,1.55);
@@ -522,12 +551,13 @@ function story(canvas){
     st.cam.position.set(target.x+Math.sin(az)*DZ*Math.cos(el),target.y+Math.sin(el)*DZ+.05,target.z+Math.cos(az)*DZ*Math.cos(el));
     st.cam.lookAt(target);
     root.updateMatrixWorld(true);
+    govern();
     for(const pc of PIECES){const g=P[pc.k],gr=g&&g.children[0];if(!gr||!gr.userData.mats)continue;
-      if(!g.visible||reduced){gr.userData.chain=null;gr.userData.mats[0].userData.U.uAmt.value=0;continue}
+      if(!g.visible||reduced){gr.userData.chain=null;gr.userData.mats[0].userData.U.uAmt.value=0;if(gr.userData.buttons)gr.userData.buttons.visible=g.visible;continue}
       simChain(gr,pc.k,t,frameDt,windS,(1-f));}
     st.r.render(st.scene,st.cam);
   }
-  return {setLook,update,resize(){fit(st)}};
+  return {setLook,update,resize(){fit(st)},info(){let calls=0,tris=0;if(root)root.traverse(o=>{if(!o.isMesh)return;let v=true,p=o;while(p){if(!p.visible){v=false;break}p=p.parent}if(!v)return;calls++;const g=o.geometry;tris+=(g.index?g.index.count:g.attributes.position.count)/3*(o.isInstancedMesh?o.count:1)});return {calls,tris:Math.round(tris),textures:st.r.info.memory.textures,programs:st.r.info.programs?st.r.info.programs.length:0}}};
 }
 
 /* ---------- витрина для конструктора ---------- */
