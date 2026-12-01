@@ -502,7 +502,7 @@ function simChain(gr,kind,t,dt,windS,amt){
   /* пока ткань деформируется шейдером, карта теней видит недеформированную вещь и даёт пятна: тень включаем только на собранном образе */
   const cast=amt<.001;if(ud.cast!==cast){ud.cast=cast;gr.children.forEach(m=>{if(!m.userData.isButtons)m.castShadow=cast});if(ud.buttons)ud.buttons.visible=cast}
 }
-const SWIM={tie:.14,shirt:.07,jacket:.08,trousers:.09};
+const SWIM={tie:0,shirt:0,jacket:0,trousers:0};
 function swimSet(gr,amt,spd){
   const ud=gr.userData,ms=ud.mats;if(!ms)return;const U=ms[0].userData.U;U.uAmt.value=amt;U.uFold.value=spd;
   const cast=amt<.001;if(ud.cast!==cast){ud.cast=cast;gr.children.forEach(m=>{if(!m.userData.isButtons)m.castShadow=cast});if(ud.buttons)ud.buttons.visible=cast}
@@ -530,16 +530,16 @@ function story(canvas){
     const mm=cl(asp/.75,.55,1),f=sm((p-.86)/.13);
     {const dt=Math.min(.05,Math.max(.001,t-lastT)),vel=Math.abs(p-lastP)/dt;frameDt=dt;lastP=p;lastT=t;
      const goal=reduced?0:(.38+Math.min(1.3,vel*28))*(1-f);windS+=(goal-windS)*Math.min(1,dt*3.5);
-     WIND.uWT.value=t;WIND.uWS.value=windS}
+     WIND.uWT.value=t;WIND.uWS.value=MODELS.ok?0:windS}
     for(const pc of PIECES){
       const g=P[pc.k],fin=F[pc.k];let x,y,z,rz,ry,s,op=1;
-      if(!pc.way){const q=pathAt(p);x=q.kx*span;y=q.y;z=.25;{const th=headingAt(p,span);if(th!==null)pc.h=(pc.h===undefined)?th:pc.h+wrapA(th-pc.h)*Math.min(1,frameDt*5)}rz=pc.h===undefined?0:pc.h;ry=Math.sin(t*.7)*.45;s=q.s*mm}
+      if(!pc.way){const q=pathAt(p);x=q.kx*span;y=q.y;z=.25;rz=q.r*Math.PI/180+Math.sin(t*.9)*.08;ry=Math.sin(t*.7)*.5;s=q.s*mm}
       else{
         const W=WAY[pc.way],k=pc.way;
         const sx=W[1]*span,sy=W[2]+Math.sin(t*1.15+k)*.055,sz=(k%2?-.3:.2),sry=Math.sin(t*.58+k)*1.18,srz=W[3]*Math.PI/180*.6,ss=W[4]*mm*.92;
         const q=pathAt(p-pc.lag),fx=q.kx*span+pc.off[0]*mm,fy=q.y+pc.off[1]*mm,fz=pc.off[2],fs=q.s*.78*mm;
         const j=sm((p-pc.pick)/.06);
-        x=lerp(sx,fx,j);y=lerp(sy,fy,j);z=lerp(sz,fz,j);{const th=headingAt(p-pc.lag,span);if(th!==null)pc.h=(pc.h===undefined)?th:pc.h+wrapA(th-pc.h)*Math.min(1,frameDt*5)}ry=lerp(sry,Math.sin(t*.6+k)*.4,j);rz=lerp(srz,pc.h===undefined?0:pc.h,j);s=lerp(ss,fs,j);
+        x=lerp(sx,fx,j);y=lerp(sy,fy,j);z=lerp(sz,fz,j);ry=lerp(sry,Math.sin(t*.6+k)*.45,j);rz=lerp(srz,q.r*Math.PI/180*.5,j)+Math.sin(t*.8+k)*.06;s=lerp(ss,fs,j);
         op=sm((p-(pc.pick-.22))/.08);
       }
       /* появление: вещь вырастает из точки, без смены прозрачности (не переключаем шейдеры) */
