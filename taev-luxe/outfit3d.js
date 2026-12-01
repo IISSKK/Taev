@@ -223,16 +223,13 @@ function suitMat(cfg,anchor=1.58,span=.8,shirtOn=0){
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uWT;uniform float uWS;uniform float uAnchor;uniform float uSegInv;uniform float uAmt;uniform float uFold;uniform vec3 uChain[8];varying vec3 vOP;')
       .replace('#include <begin_vertex>',`#include <begin_vertex>
       vOP=position;
-      /* ткань в полёте: цепочка узлов с инерцией (физика на CPU) тянет вершины, поверх идут складки */
-      {float hh=clamp((uAnchor-position.y)*uSegInv,0.0,7.0);
-       int i0=int(floor(hh));int i1=i0+1;if(i1>7)i1=7;float fr=hh-float(i0);
-       vec3 d=mix(uChain[i0],uChain[i1],fr);
-       float kk=hh/7.0;float tt=uWT;
-       float side=clamp(position.x*8.0,-1.0,1.0);
-       vec3 fold=vec3(0.0);
-       fold.z=sin(position.x*15.0+tt*2.2+hh*0.8)*0.020*kk*uFold+side*sin(tt*2.4+hh*0.6)*0.040*kk*kk*uFold;
-       fold.x=sin(position.z*12.0+tt*1.7+hh)*0.014*kk*uFold;
-       transformed+=(d+fold)*uAmt;}
+      /* плавание: волна бежит от воротника (голова) к подолу (хвост), хвост бьёт сильнее, голова почти неподвижна */
+      {float s=clamp((uAnchor-position.y)*uSegInv/7.0,0.0,1.0);
+       float env=s*s*(0.35+0.65*s);
+       float ph=6.2831853*s*0.95-uWT*uFold;
+       transformed.x+=sin(ph)*env*uAmt;
+       transformed.z+=sin(ph+1.4)*env*uAmt*0.45;
+       transformed.y+=(1.0-cos(ph))*env*uAmt*0.18;}
       {float w=clamp((1.62-position.y)/0.85,0.25,1.0);float t=uWT;float A=0.013*uWS*w;
        float rip=sin(position.y*11.0-t*5.2+position.x*7.0)*0.6+sin(position.y*23.0-t*7.9+position.z*9.0)*0.25+sin(position.x*13.0+t*3.1)*0.15;
        transformed+=normalize(objectNormal+vec3(0.0,0.0,0.35))*rip*A;
@@ -463,7 +460,13 @@ const PIECES=[
  {k:'trousers',way:4,pick:.62,lag:.045,off:[-.16,-.18,.1]},
  {k:'shoes',way:5,pick:.78,lag:.03,off:[.18,-.26,.2]}
 ];
-function pathAt(p){p=cl(p,0,.88);let i=0;while(i<WAY.length-2&&p>WAY[i+1][0])i++;const a=WAY[i],b=WAY[i+1],u=sm((p-a[0])/(b[0]-a[0]));return {kx:lerp(a[1],b[1],u),y:lerp(a[2],b[2],u),r:lerp(a[3],b[3],u),s:lerp(a[4],b[4],u)}}
+function pathAt(p){p=cl(p,0,.88);let i=0;while(i<WAY.length-2&&p>WAY[i+1][0])i++;
+  const a=WAY[i],b=WAY[i+1],u=(p-a[0])/(b[0]-a[0]),p0=WAY[Math.max(0,i-1)],p3=WAY[Math.min(WAY.length-1,i+2)],u2=u*u,u3=u2*u;
+  const cr=k=>.5*(2*a[k]+(-p0[k]+b[k])*u+(2*p0[k]-5*a[k]+4*b[k]-p3[k])*u2+(-p0[k]+3*a[k]-3*b[k]+p3[k])*u3);
+  return {kx:cr(1),y:cr(2),r:cr(3),s:cr(4)}}
+/* куда плывём: угол движения по экрану, воротник смотрит вперёд */
+function headingAt(pp,span){const a=pathAt(pp),b=pathAt(pp+.012),dx=(b.kx-a.kx)*span,dy=b.y-a.y;return (Math.abs(dx)+Math.abs(dy)<1e-5)?null:Math.atan2(dy,dx)-Math.PI/2}
+const wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
 /* ---------- «ткань на ветру»: цепочка узлов с пружиной к форме, как рыба в воде ---------- */
 const CH_N=8,CH_PAR={tie:[.075,.95,1.1,.8],shirt:[.11,.95,.8,.6],jacket:[.13,.952,.7,.5],trousers:[.15,.95,.6,.4]};
@@ -499,6 +502,11 @@ function simChain(gr,kind,t,dt,windS,amt){
   /* пока ткань деформируется шейдером, карта теней видит недеформированную вещь и даёт пятна: тень включаем только на собранном образе */
   const cast=amt<.001;if(ud.cast!==cast){ud.cast=cast;gr.children.forEach(m=>{if(!m.userData.isButtons)m.castShadow=cast});if(ud.buttons)ud.buttons.visible=cast}
 }
+const SWIM={tie:.14,shirt:.07,jacket:.08,trousers:.09};
+function swimSet(gr,amt,spd){
+  const ud=gr.userData,ms=ud.mats;if(!ms)return;const U=ms[0].userData.U;U.uAmt.value=amt;U.uFold.value=spd;
+  const cast=amt<.001;if(ud.cast!==cast){ud.cast=cast;gr.children.forEach(m=>{if(!m.userData.isButtons)m.castShadow=cast});if(ud.buttons)ud.buttons.visible=cast}
+}
 function story(canvas){
   const st=makeStage(canvas);let root=null,P=null,F=null,key='';
   const drag={enabled:false,rot:0,vel:0},dragTarget=canvas;dragRotate(dragTarget,drag);
@@ -525,13 +533,13 @@ function story(canvas){
      WIND.uWT.value=t;WIND.uWS.value=windS}
     for(const pc of PIECES){
       const g=P[pc.k],fin=F[pc.k];let x,y,z,rz,ry,s,op=1;
-      if(!pc.way){const q=pathAt(p);x=q.kx*span;y=q.y;z=.25;rz=q.r*Math.PI/180;ry=Math.sin(t*.8)*.9+p*Math.PI*3;rz+=Math.sin(t*1.4)*.4*windS;s=q.s*mm}
+      if(!pc.way){const q=pathAt(p);x=q.kx*span;y=q.y;z=.25;{const th=headingAt(p,span);if(th!==null)pc.h=(pc.h===undefined)?th:pc.h+wrapA(th-pc.h)*Math.min(1,frameDt*5)}rz=pc.h===undefined?0:pc.h;ry=Math.sin(t*.7)*.45;s=q.s*mm}
       else{
         const W=WAY[pc.way],k=pc.way;
         const sx=W[1]*span,sy=W[2]+Math.sin(t*1.15+k)*.055,sz=(k%2?-.3:.2),sry=Math.sin(t*.58+k)*1.18,srz=W[3]*Math.PI/180*.6,ss=W[4]*mm*.92;
         const q=pathAt(p-pc.lag),fx=q.kx*span+pc.off[0]*mm,fy=q.y+pc.off[1]*mm,fz=pc.off[2],fs=q.s*.78*mm;
         const j=sm((p-pc.pick)/.06);
-        x=lerp(sx,fx,j);y=lerp(sy,fy,j);z=lerp(sz,fz,j);ry=lerp(sry,Math.sin(t*.82+k)*.82,j)+p*Math.PI*2*(k%2?1:-1);rz=lerp(srz,q.r*Math.PI/180*.5,j)+Math.sin(t*1.3+k)*.38*windS;s=lerp(ss,fs,j);
+        x=lerp(sx,fx,j);y=lerp(sy,fy,j);z=lerp(sz,fz,j);{const th=headingAt(p-pc.lag,span);if(th!==null)pc.h=(pc.h===undefined)?th:pc.h+wrapA(th-pc.h)*Math.min(1,frameDt*5)}ry=lerp(sry,Math.sin(t*.6+k)*.4,j);rz=lerp(srz,pc.h===undefined?0:pc.h,j);s=lerp(ss,fs,j);
         op=sm((p-(pc.pick-.22))/.08);
       }
       /* появление: вещь вырастает из точки, без смены прозрачности (не переключаем шейдеры) */
@@ -554,7 +562,7 @@ function story(canvas){
     govern();
     for(const pc of PIECES){const g=P[pc.k],gr=g&&g.children[0];if(!gr||!gr.userData.mats)continue;
       if(!g.visible||reduced){gr.userData.chain=null;gr.userData.mats[0].userData.U.uAmt.value=0;if(gr.userData.buttons)gr.userData.buttons.visible=g.visible;continue}
-      simChain(gr,pc.k,t,frameDt,windS,(1-f));}
+      swimSet(gr,(1-f)*SWIM[pc.k]*(.5+.5*Math.min(1,windS)),3.0+2.2*windS);}
     st.r.render(st.scene,st.cam);
   }
   return {setLook,update,resize(){fit(st)},info(){let calls=0,tris=0;if(root)root.traverse(o=>{if(!o.isMesh)return;let v=true,p=o;while(p){if(!p.visible){v=false;break}p=p.parent}if(!v)return;calls++;const g=o.geometry;tris+=(g.index?g.index.count:g.attributes.position.count)/3*(o.isInstancedMesh?o.count:1)});return {calls,tris:Math.round(tris),textures:st.r.info.memory.textures,programs:st.r.info.programs?st.r.info.programs.length:0}}};
